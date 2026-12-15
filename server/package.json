@@ -1,0 +1,20 @@
+{
+  "name": "soulpet-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SoulPet 的 DeepSeek 代理服务：API Key 只存在服务端。",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
+
