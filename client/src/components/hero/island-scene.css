@@ -1,0 +1,325 @@
+.island-scene {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+  aspect-ratio: 640 / 720;
+}
+
+.island-scene__svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+}
+
+.island-scene__murmur {
+  position: absolute;
+  top: 6%;
+  left: 0;
+  z-index: 2;
+  width: min(57%, 252px);
+  padding: 0.9rem 1.05rem 0.95rem;
+  border: 1px solid rgba(244, 237, 222, 0.14);
+  border-radius: 16px 16px 16px 4px;
+  background: rgba(7, 28, 31, 0.58);
+  box-shadow: 0 22px 44px -30px rgba(2, 14, 16, 0.8);
+  color: var(--on-dark);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.island-scene__murmur-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0.45rem;
+  color: #edc898;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.island-scene__murmur-label svg {
+  font-size: 0.85rem;
+}
+
+.island-scene__murmur p {
+  color: rgba(244, 237, 222, 0.86);
+  font-family: var(--font-serif-cn);
+  font-size: 0.83rem;
+  line-height: 1.85;
+}
+
+/* ——— Scene ambient motion ——— */
+.scene-star {
+  animation: scene-twinkle 4.8s ease-in-out infinite;
+}
+
+.scene-moon-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: moon-breathe 10s ease-in-out infinite;
+}
+
+.scene-cloud--one {
+  animation: cloud-drift-one 24s ease-in-out infinite alternate;
+}
+
+.scene-cloud--two {
+  animation: cloud-drift-two 30s ease-in-out infinite alternate;
+}
+
+.scene-waterfall__shine {
+  animation: waterfall-shine 3.8s linear infinite;
+}
+
+.scene-firefly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: firefly-float 7s ease-in-out infinite;
+}
+
+.scene-float--left {
+  animation: float-one 9s ease-in-out infinite;
+}
+
+.scene-float--right {
+  animation: float-two 11s ease-in-out infinite;
+}
+
+.scene-mist {
+  animation: mist-drift 26s ease-in-out infinite alternate;
+}
+
+/* ——— 棉花糖 ——— */
+.pet-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pet-breathe 5.4s ease-in-out infinite;
+}
+
+.pet-ear {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pet-ear-sway 7s ease-in-out infinite;
+}
+
+.pet-ear--right {
+  animation-delay: -2.6s;
+}
+
+.pet-tail {
+  transform-box: fill-box;
+  transform-origin: 10% 55%;
+  animation: pet-tail-sway 4.8s ease-in-out infinite;
+}
+
+.pet-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-aura-pulse 8s ease-in-out infinite;
+}
+
+.pet-face {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.pet-face.is-visible {
+  opacity: 1;
+}
+
+.pet-growth-star {
+  animation: pet-growth-star 5.6s ease-in-out infinite;
+}
+
+.spirit-pet[data-mood='tired'] .pet-breathe,
+.spirit-pet[data-mood='low'] .pet-breathe {
+  animation-duration: 7.2s;
+}
+
+.spirit-pet[data-mood='restless'] .pet-tail {
+  animation-duration: 2.4s;
+}
+
+@keyframes scene-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes moon-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes cloud-drift-one {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes cloud-drift-two {
+  from {
+    transform: translateX(10px);
+  }
+  to {
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes waterfall-shine {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+@keyframes firefly-float {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(0, 0) scale(0.9);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(5px, -11px) scale(1.12);
+  }
+  70% {
+    opacity: 0.6;
+    transform: translate(-4px, -5px) scale(0.95);
+  }
+}
+
+@keyframes float-one {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes float-two {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes mist-drift {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3.2px);
+  }
+}
+
+@keyframes pet-ear-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes pet-tail-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes pet-aura-pulse {
+  0%,
+  100% {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes pet-growth-star {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 680px) {
+  .island-scene__murmur {
+    top: 2%;
+    width: 63%;
+    padding: 0.7rem 0.85rem 0.75rem;
+  }
+
+  .island-scene__murmur-label {
+    font-size: 0.54rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .island-scene__murmur p {
+    font-size: 0.72rem;
+    line-height: 1.75;
+  }
+
+  .scene-birds,
+  .scene-float--right {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-star,
+  .scene-moon-glow,
+  .scene-cloud,
+  .scene-waterfall__shine,
+  .scene-firefly,
+  .scene-float,
+  .scene-mist,
+  .pet-breathe,
+  .pet-ear,
+  .pet-tail,
+  .pet-aura,
+  .pet-growth-star {
+    animation: none !important;
+  }
+}
+

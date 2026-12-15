@@ -1,0 +1,395 @@
+.mood-tide {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(4.8rem, 8vw, 8rem) 0 clamp(4rem, 6vw, 6rem);
+  background:
+    radial-gradient(64% 70% at 84% 4%, rgba(240, 205, 155, 0.38), transparent 62%),
+    radial-gradient(58% 62% at 7% 92%, rgba(142, 178, 160, 0.18), transparent 64%),
+    #e9e1d2;
+}
+
+.mood-tide::before {
+  content: '';
+  position: absolute;
+  top: -180px;
+  right: -100px;
+  width: 440px;
+  height: 440px;
+  border: 1px solid rgba(30, 52, 49, 0.08);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 56px rgba(30, 52, 49, 0.02),
+    0 0 0 130px rgba(30, 52, 49, 0.012);
+  pointer-events: none;
+}
+
+.mood-tide__watermark {
+  position: absolute;
+  right: clamp(-2rem, 1vw, 2rem);
+  bottom: -1.5rem;
+  color: rgba(30, 52, 49, 0.045);
+  font-family: var(--font-display);
+  font-size: clamp(9rem, 22vw, 19rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mood-tide__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.mood-tide__orbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(10px, 2.6vw, 34px);
+  padding-top: 1.2rem;
+}
+
+.mood-orb {
+  --mood-offset: 0px;
+  --mood-lift: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.62rem;
+  width: 100%;
+  padding: 0.2rem 0.15rem 0.65rem;
+  border-radius: 32px;
+  color: var(--ink);
+  transform: translateY(calc(var(--mood-offset) + var(--mood-lift)));
+  transition: transform 0.45s var(--ease-out);
+}
+
+.mood-orb:nth-child(1) {
+  --mood-offset: 17px;
+}
+
+.mood-orb:nth-child(2) {
+  --mood-offset: 6px;
+}
+
+.mood-orb:nth-child(3) {
+  --mood-offset: -8px;
+}
+
+.mood-orb:nth-child(4) {
+  --mood-offset: 6px;
+}
+
+.mood-orb:nth-child(5) {
+  --mood-offset: 17px;
+}
+
+.mood-orb:hover {
+  --mood-lift: -7px;
+}
+
+.mood-orb.is-selected {
+  --mood-lift: -5px;
+}
+
+.mood-orb__visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 136px;
+  aspect-ratio: 1;
+}
+
+.mood-orb__orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--mood-tone);
+  border-radius: 50%;
+  opacity: 0.34;
+  transform: rotate(-18deg);
+  transition:
+    opacity 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.mood-orb__orbit::after {
+  content: '';
+  position: absolute;
+  top: 9%;
+  right: 16%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mood-tone);
+}
+
+.mood-orb__halo {
+  position: absolute;
+  inset: 2%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--mood-tint) 0%, transparent 70%);
+  filter: blur(16px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.mood-orb__stone {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 86%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.78), transparent 36%),
+    radial-gradient(circle at 70% 76%, var(--mood-tone), transparent 72%),
+    linear-gradient(145deg, var(--mood-tint), var(--mood-tone));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -16px 28px rgba(255, 255, 255, 0.18),
+    0 26px 40px -25px rgba(28, 44, 42, 0.44);
+  transition:
+    transform 0.4s var(--ease-out),
+    box-shadow 0.4s ease;
+}
+
+.mood-orb__gloss {
+  position: absolute;
+  top: 9%;
+  left: 14%;
+  width: 42%;
+  height: 22%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  filter: blur(8px);
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+
+.mood-orb .mood-glyph {
+  position: relative;
+  z-index: 1;
+  width: 48%;
+  height: auto;
+  color: var(--mood-ink);
+  opacity: 0.86;
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity 0.35s ease;
+}
+
+.mood-orb:hover .mood-orb__stone {
+  transform: translateY(-4px) scale(1.018);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -16px 28px rgba(255, 255, 255, 0.2),
+    0 34px 46px -25px rgba(28, 44, 42, 0.5);
+}
+
+.mood-orb:hover .mood-glyph {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.mood-orb.is-selected .mood-orb__orbit {
+  border-style: solid;
+  opacity: 0.8;
+}
+
+.mood-orb.is-selected .mood-orb__stone {
+  box-shadow:
+    0 0 0 2px rgba(233, 225, 210, 0.95),
+    0 0 0 4px var(--mood-tone),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 34px 48px -24px rgba(28, 44, 42, 0.5);
+}
+
+.mood-orb.is-selected .mood-glyph {
+  opacity: 1;
+}
+
+.mood-orb__mark {
+  position: absolute;
+  top: 4%;
+  right: 5%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(251, 248, 240, 0.9);
+  box-shadow: 0 8px 16px -8px rgba(28, 44, 42, 0.5);
+  color: var(--mood-ink);
+  font-size: 0.78rem;
+}
+
+.mood-orb__label {
+  color: var(--ink);
+  font-family: var(--font-serif-cn);
+  font-size: clamp(1rem, 1.3vw, 1.22rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  transition:
+    color 0.3s ease,
+    font-weight 0.3s ease;
+}
+
+.mood-orb.is-selected .mood-orb__label {
+  color: var(--mood-ink);
+  font-weight: 600;
+}
+
+.mood-orb__en {
+  margin-top: -0.35rem;
+  color: var(--ink-muted);
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.mood-tide__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(2.1rem, 4vw, 3.2rem);
+}
+
+.mood-tide__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.68rem 1.15rem;
+  border: 1px solid rgba(30, 52, 49, 0.12);
+  border-radius: 999px;
+  background: rgba(251, 248, 240, 0.38);
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.mood-tide__state svg {
+  flex-shrink: 0;
+  color: var(--coral-deep);
+  font-size: 0.85rem;
+}
+
+.mood-tide__state.is-selected {
+  color: var(--ink-soft);
+}
+
+.mood-tide__error {
+  margin-top: 0.9rem;
+  color: #a45d48;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .mood-tide {
+    padding: 4.4rem 0 3.8rem;
+  }
+
+  .mood-orb:nth-child(1) {
+    --mood-offset: 10px;
+  }
+
+  .mood-orb:nth-child(2) {
+    --mood-offset: 4px;
+  }
+
+  .mood-orb:nth-child(3) {
+    --mood-offset: -4px;
+  }
+
+  .mood-orb:nth-child(4) {
+    --mood-offset: 4px;
+  }
+
+  .mood-orb:nth-child(5) {
+    --mood-offset: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .mood-tide {
+    padding: 3.7rem 0 3.1rem;
+  }
+
+  .mood-tide__orbs {
+    gap: 6px;
+    padding-top: 0.5rem;
+  }
+
+  .mood-tide__watermark {
+    display: none;
+  }
+
+  .mood-orb {
+    gap: 0.45rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .mood-orb:nth-child(1) {
+    --mood-offset: 8px;
+  }
+
+  .mood-orb:nth-child(2) {
+    --mood-offset: 3px;
+  }
+
+  .mood-orb:nth-child(3) {
+    --mood-offset: -3px;
+  }
+
+  .mood-orb:nth-child(4) {
+    --mood-offset: 3px;
+  }
+
+  .mood-orb:nth-child(5) {
+    --mood-offset: 8px;
+  }
+
+  .mood-orb__orbit {
+    opacity: 0.24;
+  }
+
+  .mood-orb__label {
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+  }
+
+  .mood-orb__en {
+    font-size: 0.5rem;
+    letter-spacing: 0.08em;
+  }
+
+  .mood-orb__mark {
+    top: 1%;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 0.62rem;
+  }
+
+  .mood-tide__foot {
+    margin-top: 1.8rem;
+  }
+
+  .mood-tide__state {
+    padding: 0.58rem 0.9rem;
+    font-size: 0.71rem;
+  }
+}
+
