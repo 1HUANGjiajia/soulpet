@@ -14,6 +14,7 @@ import type {
 import { buildGrowthSummary } from '../lib/growth'
 import { isMoodId } from '../lib/moods'
 import { derivePetBehavior } from '../lib/pet'
+import { buildCompanionUnlocks, countInteractions } from '../lib/experiences'
 import { mergeMemoryCandidates } from '../lib/memory'
 import {
   MAX_DIARY_CHARS,
@@ -87,9 +88,18 @@ function loadVault(): VaultState {
     ...storedMoods.value,
   }
 
-  // 迁移旧数据：只补写版本号与 lastSeenLevel，不触碰原有的日记 / 心情 / 回信。
+  // 迁移旧数据：只补写版本号、lastSeenLevel 与已解锁动作，不触碰原有的日记 / 心情 / 回信。
   const growth = buildGrowthSummary(entries, moodHistory)
-  const migrated = migrateMeta(loadMeta(), growth.level)
+  const echoes = loadEchoes()
+  const memories = loadMemories()
+  const storedUnlocks = buildCompanionUnlocks(
+    countInteractions({ entries, echoes, memories }),
+  )
+  const migrated = migrateMeta(
+    loadMeta(),
+    growth.level,
+    storedUnlocks.filter((unlock) => unlock.unlocked).map((unlock) => unlock.id),
+  )
   if (migrated.changed) {
     try {
       saveMeta(migrated.meta)
@@ -102,9 +112,9 @@ function loadVault(): VaultState {
     entries,
     savedMoods: storedMoods.value,
     moodHistory,
-    echoes: loadEchoes(),
+    echoes,
     analyses: loadAnalyses(),
-    memories: loadMemories(),
+    memories,
     pet: loadPetBehavior(),
     meta: migrated.meta,
     diariesReadable: diaries.ok,
@@ -135,6 +145,51 @@ export function useSoulpetVault() {
     () => buildGrowthSummary(state.entries, state.moodHistory),
     [state.entries, state.moodHistory],
   )
+
+  // 学会的陪伴动作统一在这里算一次，首页 / 回信 / 成长页共用同一份结果。
+  const interactions = useMemo(
+    () =>
+      countInteractions({
+        entries: state.entries,
+        echoes: state.echoes,
+        memories: state.memories,
+      }),
+    [state.entries, state.echoes, state.memories],
+  )
+  const unlocks = useMemo(() => buildCompanionUnlocks(interactions), [interactions])
+  const unlockedActions = useMemo(
+    () => unlocks.filter((unlock) => unlock.unlocked).map((unlock) => unlock.id),
+    [unlocks],
+  )
+  // 刚学会、还没播过首次展示动效的动作；老数据迁移时已对齐，不会一打开就重播。
+  const freshUnlocks = useMemo(
+    () => unlockedActions.filter((id) => !state.meta.celebratedUnlocks.includes(id)),
+    [unlockedActions, state.meta.celebratedUnlocks],
+  )
+
+  useEffect(() => {
+    if (freshUnlocks.length === 0) return
+    const timer = setTimeout(() => {
+      const current = stateRef.current
+      const celebrated = Array.from(
+        new Set([...current.meta.celebratedUnlocks, ...freshUnlocks]),
+      )
+      if (celebrated.length === current.meta.celebratedUnlocks.length) return
+      const nextMeta: SoulpetMeta = {
+        ...current.meta,
+        schemaVersion: STORAGE_SCHEMA_VERSION,
+        celebratedUnlocks: celebrated,
+        updatedAt: new Date().toISOString(),
+      }
+      try {
+        saveMeta(nextMeta)
+      } catch {
+        // 元信息写不进去时，本次会话内也不重播；下次打开再试。
+      }
+      commit({ ...current, meta: nextMeta })
+    }, 3400)
+    return () => clearTimeout(timer)
+  }, [freshUnlocks, commit])
 
   // 等级提升时弹出一次成长动画；老数据迁移时 lastSeenLevel 已对齐当前等级，不会误触发。
   useEffect(() => {
@@ -452,6 +507,10 @@ export function useSoulpetVault() {
     pet: state.pet,
     meta: state.meta,
     growth,
+    interactions,
+    unlocks,
+    unlockedActions,
+    freshUnlocks,
     warning: state.warning,
     diariesReadable: state.diariesReadable,
     diaryError: state.diaryError,

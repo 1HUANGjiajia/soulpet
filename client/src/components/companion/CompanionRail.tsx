@@ -11,7 +11,7 @@ import {
 } from '@/lib/moods'
 
 export function CompanionRail() {
-  const { todayMood, growth, pet } = useSoulpet()
+  const { todayMood, growth, pet, unlockedActions, freshUnlocks } = useSoulpet()
   const mood = getMoodDefinition(todayMood)
   const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
   const caption = pet?.message ?? mood?.caption ?? PET_NO_MOOD_CAPTION
@@ -30,6 +30,8 @@ export function CompanionRail() {
           level={growth.level}
           theme='dusk'
           action={pet?.action ?? null}
+          unlocked={unlockedActions}
+          fresh={freshUnlocks}
         />
         <span className='companion-rail__shade' aria-hidden='true' />
       </div>

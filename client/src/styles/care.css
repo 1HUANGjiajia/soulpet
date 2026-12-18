@@ -525,12 +525,16 @@
   transform: translateX(-50%);
 }
 
+.companion-portrait--motion-idle .companion-portrait__art {
+  animation: pet-idle 9s ease-in-out infinite;
+}
+
 .companion-portrait--motion-swim .companion-portrait__art {
-  animation: pet-swim 7.5s ease-in-out infinite;
+  animation: pet-swim 6.8s ease-in-out infinite;
 }
 
 .companion-portrait--motion-near .companion-portrait__art {
-  animation: pet-near 9s ease-in-out infinite;
+  animation: pet-near 8.4s ease-in-out infinite;
 }
 
 .companion-portrait--motion-near .companion-portrait__aura {
@@ -538,7 +542,7 @@
 }
 
 .companion-portrait--motion-quiet .companion-portrait__art {
-  animation: pet-quiet 11s ease-in-out infinite;
+  animation: pet-quiet 10.5s ease-in-out infinite;
 }
 
 .companion-portrait--motion-quiet .companion-portrait__aura {
@@ -547,7 +551,7 @@
 }
 
 .companion-portrait--motion-gentle .companion-portrait__art {
-  animation: pet-quiet 9.5s ease-in-out infinite;
+  animation: pet-quiet 9s ease-in-out infinite;
 }
 
 .companion-portrait--motion-gentle .companion-portrait__aura {
@@ -555,11 +559,15 @@
 }
 
 .companion-portrait--motion-playful .companion-portrait__art {
-  animation: pet-playful 4.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation: pet-playful 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 .companion-portrait--motion-playful .companion-portrait__ripple {
   animation: pet-ripple 3.4s ease-out infinite;
+}
+
+.companion-portrait--motion-soothe .companion-portrait__art {
+  animation: pet-quiet 12s ease-in-out infinite;
 }
 
 .companion-portrait--motion-soothe .companion-portrait__aura {
@@ -575,33 +583,250 @@
   animation: pet-ripple 4.6s ease-out infinite;
 }
 
+/* 学会的陪伴动作：解锁后才出现的小细节 ------------------------------------ */
+
+.companion-portrait__bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.companion-portrait__bubbles i {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid rgba(185, 222, 212, 0.52);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(243, 239, 229, 0.82), rgba(243, 239, 229, 0) 44%),
+    rgba(143, 199, 188, 0.14);
+  box-shadow: 0 0 8px rgba(143, 199, 188, 0.26);
+  opacity: 0;
+  animation: pet-bubble-rise 6.8s ease-in infinite;
+}
+
+.companion-portrait__bubbles i:nth-child(1) {
+  left: 23%;
+  bottom: 30%;
+  width: clamp(4px, 4.2%, 11px);
+  animation-delay: 0s;
+}
+
+.companion-portrait__bubbles i:nth-child(2) {
+  left: 30%;
+  bottom: 38%;
+  width: clamp(3px, 3%, 8px);
+  animation-duration: 5.6s;
+  animation-delay: 1.4s;
+}
+
+.companion-portrait__bubbles i:nth-child(3) {
+  left: 35%;
+  bottom: 26%;
+  width: clamp(3px, 3.6%, 9px);
+  animation-duration: 7.4s;
+  animation-delay: 2.6s;
+}
+
+.companion-portrait__bubbles i:nth-child(4) {
+  left: 19%;
+  bottom: 44%;
+  width: clamp(3px, 2.8%, 7px);
+  animation-duration: 6s;
+  animation-delay: 3.7s;
+}
+
+.companion-portrait__bubbles i:nth-child(5) {
+  left: 28%;
+  bottom: 22%;
+  width: clamp(4px, 5%, 12px);
+  animation-duration: 8.2s;
+  animation-delay: 4.6s;
+}
+
+/* 「贴近」解锁后，靠近陪伴时会把鳍收得更紧、光晕更亮。 */
+.companion-portrait--unlock-near.companion-portrait--motion-near .companion-portrait__art {
+  animation-name: pet-near-close;
+}
+
+.companion-portrait--unlock-near.companion-portrait--motion-near .companion-portrait__aura {
+  opacity: 0.78;
+}
+
+/* 「月光跃潮」解锁后，开心时的姿态幅度更大，并翻起带月光的浪。 */
+.companion-portrait--unlock-leap.companion-portrait--motion-playful .companion-portrait__art {
+  animation-name: pet-leap;
+}
+
+.companion-portrait--unlock-leap.companion-portrait--motion-swim .companion-portrait__art {
+  animation-name: pet-swim-leap;
+}
+
+.companion-portrait--unlock-leap.companion-portrait--motion-playful .companion-portrait__ripple,
+.companion-portrait--unlock-leap.companion-portrait--motion-swim .companion-portrait__ripple {
+  border-color: rgba(240, 208, 154, 0.7);
+  animation: pet-ripple 3s ease-out infinite;
+}
+
+/* 「星轨环绕」：两颗星沿着云鲸缓缓绕行。 */
+.companion-portrait__orbit {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  height: 74%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: pet-orbit 32s linear infinite;
+}
+
+.companion-portrait__orbit i {
+  position: absolute;
+  display: block;
+  width: clamp(4px, 3.4%, 9px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--moon);
+  box-shadow: 0 0 10px 2px rgba(240, 208, 154, 0.72);
+  opacity: 0.82;
+}
+
+.companion-portrait__orbit i:nth-child(1) {
+  top: 1%;
+  left: 46%;
+}
+
+.companion-portrait__orbit i:nth-child(2) {
+  bottom: 3%;
+  left: 50%;
+  opacity: 0.58;
+  transform: scale(0.78);
+}
+
+/* 「漂流瓶信使」：一只小瓶在肖像右下角慢慢浮着。 */
+.companion-portrait__bottle {
+  position: absolute;
+  right: 13%;
+  bottom: 11%;
+  width: clamp(9px, 8.5%, 26px);
+  color: rgba(243, 239, 229, 0.84);
+  filter: drop-shadow(0 0 8px rgba(240, 208, 154, 0.42));
+  pointer-events: none;
+  animation: pet-bottle-drift 9.5s ease-in-out infinite;
+}
+
+.companion-portrait__bottle svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@keyframes pet-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  14% {
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.46;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10%, -1100%, 0) scale(1.08);
+  }
+}
+
+@keyframes pet-near-close {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.2);
+  }
+  50% {
+    transform: translateY(-2.6%) scale(1.26);
+  }
+}
+
+@keyframes pet-leap {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1.06);
+  }
+  32% {
+    transform: translateY(-4.2%) rotate(-1.7deg) scale(1.16);
+  }
+  62% {
+    transform: translateY(-1.2%) rotate(1.4deg) scale(1.08);
+  }
+}
+
+@keyframes pet-swim-leap {
+  0%,
+  100% {
+    transform: translate3d(-2.2%, 1%, 0) rotate(-1.4deg) scale(1.07);
+  }
+  50% {
+    transform: translate3d(2.4%, -3%, 0) rotate(1.6deg) scale(1.12);
+  }
+}
+
+@keyframes pet-orbit {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes pet-bottle-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-5deg);
+  }
+  50% {
+    transform: translate3d(-10%, -14%, 0) rotate(5deg);
+  }
+}
+
+@keyframes pet-idle {
+  0%,
+  100% {
+    transform: translateY(1.2%) rotate(-1deg) scale(1.07);
+  }
+  50% {
+    transform: translateY(-2.4%) rotate(1.2deg) scale(1.09);
+  }
+}
+
 @keyframes pet-swim {
   0%,
   100% {
-    transform: translate3d(-1.6%, 0.6%, 0) rotate(-0.8deg) scale(1.07);
+    transform: translate3d(-2.2%, 1%, 0) rotate(-1.4deg) scale(1.07);
   }
   50% {
-    transform: translate3d(1.8%, -1.1%, 0) rotate(0.9deg) scale(1.09);
+    transform: translate3d(2.4%, -2.4%, 0) rotate(1.5deg) scale(1.1);
   }
 }
 
 @keyframes pet-near {
   0%,
   100% {
-    transform: translateY(0) scale(1.1);
+    transform: translateY(0) scale(1.12);
   }
   50% {
-    transform: translateY(-1.4%) scale(1.13);
+    transform: translateY(-2.4%) scale(1.18);
   }
 }
 
 @keyframes pet-quiet {
   0%,
   100% {
-    transform: translateY(0) scale(1.05);
+    transform: translateY(0.8%) rotate(-0.6deg) scale(1.06);
   }
   50% {
-    transform: translateY(-0.8%) scale(1.06);
+    transform: translateY(-1.8%) rotate(0.8deg) scale(1.08);
   }
 }
 
@@ -620,13 +845,13 @@
 @keyframes pet-playful {
   0%,
   100% {
-    transform: translateY(0) rotate(0deg) scale(1.06);
+    transform: translateY(1.2%) rotate(-1deg) scale(1.07);
   }
   35% {
-    transform: translateY(-2.4%) rotate(-1.6deg) scale(1.08);
+    transform: translateY(-3.8%) rotate(-1.8deg) scale(1.16);
   }
   65% {
-    transform: translateY(-1.2%) rotate(1.4deg) scale(1.08);
+    transform: translateY(-1.2%) rotate(1.4deg) scale(1.09);
   }
 }
 
@@ -1318,6 +1543,47 @@
   letter-spacing: 0.08em;
 }
 
+.unlock-tile.is-unlocked {
+  border-color: rgba(240, 208, 154, 0.26);
+  background: linear-gradient(160deg, rgba(240, 208, 154, 0.07), rgba(255, 255, 255, 0.02));
+}
+
+.unlock-tile__see {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.28rem;
+  margin-top: 0.42rem;
+  color: var(--moon);
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  line-height: 1.65;
+  text-decoration: underline;
+  text-decoration-color: rgba(240, 208, 154, 0.32);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.26em;
+  transition:
+    color 0.25s ease,
+    text-decoration-color 0.25s ease;
+}
+
+.unlock-tile__see svg {
+  width: 0.78rem;
+  height: 0.78rem;
+  flex: none;
+  margin-top: 0.3em;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.unlock-tile__see:hover {
+  color: var(--on-dark);
+  text-decoration-color: var(--moon);
+}
+
+.unlock-tile__see:hover svg {
+  transform: translate(2px, -2px);
+}
+
 .unlock-tile.is-locked {
   opacity: 0.62;
 }
@@ -1642,5 +1908,187 @@
 @media (max-width: 420px) {
   .emotion-reading__needs {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 第一次学会：只播放一次的展示动效 ---------------------------------------- */
+
+.companion-portrait--fresh-bubbles .companion-portrait__bubbles i {
+  animation-name: pet-bubble-first;
+  animation-duration: 2.2s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+  animation-delay: 0s;
+}
+
+.companion-portrait--fresh-bubbles .companion-portrait__bubbles i:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.companion-portrait--fresh-bubbles .companion-portrait__bubbles i:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.companion-portrait--fresh-bubbles .companion-portrait__bubbles i:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+.companion-portrait--fresh-bubbles .companion-portrait__bubbles i:nth-child(5) {
+  animation-delay: 0.32s;
+}
+
+.companion-portrait--fresh-near .companion-portrait__aura {
+  animation: pet-near-first 2.4s ease-out 1 both;
+}
+
+.companion-portrait--fresh-near .companion-portrait__ripple,
+.companion-portrait--fresh-leap .companion-portrait__ripple {
+  border-color: rgba(240, 208, 154, 0.74);
+  animation: pet-ripple 2.3s ease-out 1 both;
+}
+
+.companion-portrait--unlock-leap.companion-portrait--fresh-leap .companion-portrait__art {
+  animation: pet-leap-first 2.6s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+
+.companion-portrait--fresh-orbit .companion-portrait__orbit {
+  animation: pet-orbit 2.8s cubic-bezier(0.35, 0, 0.25, 1) 1 both;
+}
+
+.companion-portrait--fresh-orbit .companion-portrait__orbit i {
+  opacity: 1;
+  box-shadow: 0 0 14px 4px rgba(240, 208, 154, 0.86);
+}
+
+.companion-portrait--fresh-bottle .companion-portrait__bottle {
+  animation: pet-bottle-first 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pet-bubble-first {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10%, 0) scale(0.35);
+  }
+  16% {
+    opacity: 0.95;
+  }
+  68% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8%, -1150%, 0) scale(1.32);
+  }
+}
+
+@keyframes pet-near-first {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.09);
+  }
+  100% {
+    opacity: 0.46;
+    transform: scale(1);
+  }
+}
+
+@keyframes pet-leap-first {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1.06);
+  }
+  26% {
+    transform: translateY(-5.6%) rotate(-2.2deg) scale(1.16);
+  }
+  52% {
+    transform: translateY(-0.6%) rotate(1.8deg) scale(1.08);
+  }
+  72% {
+    transform: translateY(-1.8%) rotate(-1deg) scale(1.12);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1.06);
+  }
+}
+
+@keyframes pet-bottle-first {
+  0% {
+    opacity: 0;
+    transform: translate3d(55%, 65%, 0) rotate(24deg) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(-4%, -8%, 0) rotate(-7deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(-5deg) scale(1);
+  }
+}
+
+/* 首页状态条里的小圆头像：尺寸小，用像素幅度让动作真的看得见。 ------------ */
+
+.companion-portrait.hero-pet__portrait .companion-portrait__art {
+  animation: pet-bob-small 6s ease-in-out infinite;
+}
+
+.companion-portrait.hero-pet__portrait.companion-portrait--motion-playful .companion-portrait__art {
+  animation-name: pet-hop-small;
+  animation-duration: 3.4s;
+}
+
+.companion-portrait.hero-pet__portrait.companion-portrait--motion-swim .companion-portrait__art {
+  animation-name: pet-hop-small;
+  animation-duration: 5.2s;
+}
+
+.companion-portrait.hero-pet__portrait.companion-portrait--motion-near .companion-portrait__art {
+  animation-duration: 8s;
+}
+
+.companion-portrait.hero-pet__portrait.companion-portrait--motion-quiet .companion-portrait__art {
+  animation-duration: 10s;
+}
+
+.companion-portrait.hero-pet__portrait.companion-portrait--motion-soothe .companion-portrait__art {
+  animation-duration: 6.4s;
+}
+
+@keyframes pet-bob-small {
+  0%,
+  100% {
+    transform: translate3d(-0.8px, 2px, 0) rotate(-3deg) scale(1.14);
+  }
+  50% {
+    transform: translate3d(0.8px, -3.8px, 0) rotate(3.2deg) scale(1.17);
+  }
+}
+
+@keyframes pet-hop-small {
+  0%,
+  100% {
+    transform: translate3d(-1px, 2px, 0) rotate(-3deg) scale(1.13);
+  }
+  35% {
+    transform: translate3d(1px, -5.2px, 0) rotate(-5.5deg) scale(1.19);
+  }
+  65% {
+    transform: translate3d(-1px, -1.4px, 0) rotate(4.6deg) scale(1.17);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-portrait__bubbles i {
+    opacity: 0.5;
+    animation: none !important;
+  }
+
+  .companion-portrait__orbit,
+  .companion-portrait__bottle {
+    animation: none !important;
   }
 }

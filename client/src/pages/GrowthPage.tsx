@@ -18,11 +18,7 @@ import { PageTransition } from '@/components/layout/PageTransition'
 import { DisplayText } from '@/components/ui/display-text'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatEntryDate } from '@/lib/date'
-import {
-  buildCompanionUnlocks,
-  buildSharedMilestones,
-  countInteractions,
-} from '@/lib/experiences'
+import { buildSharedMilestones } from '@/lib/experiences'
 import type { MilestoneIcon } from '@/lib/experiences'
 import { GROWTH_STAGES } from '@/lib/growth'
 
@@ -36,15 +32,13 @@ function MilestoneGlyph({ icon }: { icon: MilestoneIcon }) {
 
 export function GrowthPage() {
   usePageTitle('成长')
-  const { growth, entries, echoes, analyses, memories } = useSoulpet()
+  const { growth, entries, echoes, analyses, memories, interactions, unlocks } = useSoulpet()
   const currentLevel = Math.min(Math.max(growth.level, 1), GROWTH_STAGES.length)
 
-  const interactions = countInteractions({ entries, echoes, memories })
   const milestones = useMemo(
     () => buildSharedMilestones({ entries, echoes, analyses, memories }),
     [entries, echoes, analyses, memories],
   )
-  const unlocks = useMemo(() => buildCompanionUnlocks(interactions), [interactions])
   const latestMemory = memories[0] ?? null
   const achievedCount = milestones.filter((item) => item.achieved).length
 
@@ -254,6 +248,16 @@ export function GrowthPage() {
                       <span className='unlock-tile__state'>
                         {unlock.unlocked ? '已学会' : `还差 ${unlock.missing} 次互动`}
                       </span>
+                      {unlock.unlocked ? (
+                        <Link to='/' className='unlock-tile__see'>
+                          <span>
+                            现在去首页
+                            <br />
+                            能看到它在做什么
+                          </span>
+                          <ArrowUpRight aria-hidden='true' />
+                        </Link>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

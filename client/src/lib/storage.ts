@@ -7,6 +7,7 @@ import type {
   MoodId,
   PetBehavior,
   SoulpetMeta,
+  UnlockId,
   UserMemory,
 } from '../types'
 import { toDateKey } from './date'
@@ -14,6 +15,7 @@ import { isMoodId } from './moods'
 import { clampImportance, isMemoryCategory, parseEmotionAnalysis } from './emotion'
 import { normalizeMemoryContent } from './memory'
 import { parsePetBehavior } from './pet'
+import { isUnlockId } from './experiences'
 
 export const STORAGE_KEYS = {
   diaries: 'soulpet-diaries',
@@ -30,10 +32,11 @@ export const STORAGE_KEYS = {
  * 存储结构版本：
  * - 0 / 1：只有日记、心情、草稿、回信四个旧键；
  * - 2：新增情绪解读（soulpet-analyses）、长期记忆（soulpet-memories）、
- *      宠物行为（soulpet-pet）与元信息（soulpet-meta）。
+ *      宠物行为（soulpet-pet）与元信息（soulpet-meta）；
+ * - 3：元信息新增 celebratedUnlocks，记录已经播放过「第一次学会」动效的陪伴动作。
  * 升级只新增键与字段，不重写旧数据，旧版本键继续原样沿用。
  */
-export const STORAGE_SCHEMA_VERSION = 2
+export const STORAGE_SCHEMA_VERSION = 3
 
 export const MAX_DIARY_CHARS = 2000
 
@@ -345,12 +348,18 @@ export function saveEcho(entryId: string, echo: CompanionEcho): void {
  * ------------------------------------------------------------------------- */
 
 function defaultLegacyMeta(): SoulpetMeta {
-  return { schemaVersion: 0, lastSeenLevel: 0, createdAt: '', updatedAt: '' }
+  return { schemaVersion: 0, lastSeenLevel: 0, celebratedUnlocks: [], createdAt: '', updatedAt: '' }
 }
 
 export function createDefaultMeta(now = new Date()): SoulpetMeta {
   const stamp = now.toISOString()
-  return { schemaVersion: STORAGE_SCHEMA_VERSION, lastSeenLevel: 1, createdAt: stamp, updatedAt: stamp }
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lastSeenLevel: 1,
+    celebratedUnlocks: [],
+    createdAt: stamp,
+    updatedAt: stamp,
+  }
 }
 
 export function loadMeta(): SoulpetMeta {
@@ -368,10 +377,14 @@ export function loadMeta(): SoulpetMeta {
       typeof record.lastSeenLevel === 'number' && Number.isFinite(record.lastSeenLevel)
         ? Math.max(0, Math.floor(record.lastSeenLevel))
         : 0
+    const celebratedUnlocks = Array.isArray(record.celebratedUnlocks)
+      ? Array.from(new Set(record.celebratedUnlocks.filter(isUnlockId)))
+      : []
     const now = new Date().toISOString()
     return {
       schemaVersion: version,
       lastSeenLevel,
+      celebratedUnlocks,
       createdAt: typeof record.createdAt === 'string' ? record.createdAt : '',
       updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : now,
     }
@@ -392,11 +405,13 @@ export function saveMeta(meta: SoulpetMeta): void {
 
 /**
  * 纯函数迁移：旧数据（没有 meta 或版本较低）只补写版本号，
- * 并把 lastSeenLevel 设为当前等级，避免老用户一打开就弹出历史升级动画。
+ * 并把 lastSeenLevel 设为当前等级、把已经解锁的动作标记为「展示过」，
+ * 避免老用户一打开就弹出历史升级动画或重播早已学会的动作。
  */
 export function migrateMeta(
   meta: SoulpetMeta,
   currentLevel: number,
+  unlockedIds: readonly UnlockId[] = [],
   now = new Date(),
 ): { meta: SoulpetMeta; changed: boolean } {
   if (meta.schemaVersion >= STORAGE_SCHEMA_VERSION) {
@@ -404,10 +419,15 @@ export function migrateMeta(
   }
   const stamp = now.toISOString()
   const safeLevel = Math.max(1, Math.floor(currentLevel) || 1)
+  const validUnlocked = unlockedIds.filter(isUnlockId)
+  const shouldAlignUnlocks = meta.schemaVersion < 3
   return {
     meta: {
       schemaVersion: STORAGE_SCHEMA_VERSION,
       lastSeenLevel: Math.max(safeLevel, meta.lastSeenLevel || 0),
+      celebratedUnlocks: shouldAlignUnlocks
+        ? Array.from(new Set([...meta.celebratedUnlocks, ...validUnlocked]))
+        : meta.celebratedUnlocks,
       createdAt: meta.createdAt || stamp,
       updatedAt: stamp,
     },

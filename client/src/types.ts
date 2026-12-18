@@ -155,10 +155,14 @@ export interface PetBehavior {
  * 本地存储元信息（结构版本与迁移）
  * ------------------------------------------------------------------------- */
 
+export type UnlockId = 'bubbles' | 'near' | 'leap' | 'orbit' | 'bottle'
+
 export interface SoulpetMeta {
   schemaVersion: number
   /** 已经看过升级动画的最高等级，避免每次打开都重复弹层。 */
   lastSeenLevel: number
+  /** 已经播放过「第一次学会」动效的陪伴动作，避免每次打开都重播。 */
+  celebratedUnlocks: UnlockId[]
   createdAt: string
   updatedAt: string
 }

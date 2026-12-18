@@ -103,6 +103,8 @@ export function CompanionReply() {
     applyMemoryExtraction,
     growth,
     todayMood,
+    unlockedActions,
+    freshUnlocks,
   } = useSoulpet()
   const { connection, model, refresh } = useCompanionConnection()
 
@@ -315,6 +317,8 @@ export function CompanionReply() {
           level={growth.level}
           theme='dusk'
           action={pet?.action ?? null}
+          unlocked={unlockedActions}
+          fresh={freshUnlocks}
         />
         <span className='reply-panel__shade' aria-hidden='true' />
       </div>

@@ -28,7 +28,7 @@ import {
 
 export function HomePage() {
   usePageTitle()
-  const { todayMood, growth, entries, pet } = useSoulpet()
+  const { todayMood, growth, entries, pet, unlockedActions, freshUnlocks } = useSoulpet()
   const moodDefinition = getMoodDefinition(todayMood)
   // 棉花糖的行为与情绪光由最近一次 AI 情绪解读驱动；没有解读时回到手动心情的默认状态。
   const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
@@ -106,6 +106,8 @@ export function HomePage() {
               mood={petMood}
               level={growth.level}
               action={pet?.action ?? null}
+              unlocked={unlockedActions}
+              fresh={freshUnlocks}
             />
             <div className='hero-pet__copy'>
               <p className='hero-pet__name'>
