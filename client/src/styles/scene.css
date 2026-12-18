@@ -1,0 +1,324 @@
+/* Hand-drawn garden artwork and ambient motion ---------------------------- */
+
+.garden-island,
+.companion-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.garden-island {
+  overflow: visible;
+}
+
+.garden-foreground {
+  opacity: 0.64;
+}
+
+.cloud-deer .deer-face {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.cloud-deer .deer-face.is-active {
+  opacity: 1;
+}
+
+.deer-breathe {
+  animation: deer-breathe 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.deer-tail {
+  animation: deer-tail 4.8s ease-in-out infinite;
+}
+
+.deer-ear {
+  animation: deer-ear 6.2s ease-in-out infinite;
+}
+
+.deer-ear--right {
+  animation-delay: -3.1s;
+}
+
+.deer-bloom {
+  animation: deer-bloom 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.deer-aura {
+  animation: aura-pulse 6.4s ease-in-out infinite;
+}
+
+.deer-motes {
+  animation: motes 7.2s ease-in-out infinite;
+}
+
+.garden-cloud {
+  animation: cloud-drift 28s ease-in-out infinite alternate;
+}
+
+.garden-cloud--two {
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+
+.garden-cloud--three {
+  animation-duration: 24s;
+  animation-delay: -6s;
+}
+
+.garden-star,
+.portrait-star {
+  animation: twinkle 4.8s ease-in-out infinite;
+}
+
+.portrait-clouds {
+  animation: cloud-drift 32s ease-in-out infinite alternate;
+}
+
+.garden-firefly {
+  animation: firefly-float 7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.garden-flower,
+.portrait-flower {
+  animation: flower-glow 5.2s ease-in-out infinite;
+}
+
+.garden-lantern__glow {
+  animation: lantern-glow 4.2s ease-in-out infinite;
+}
+
+.garden-canopy {
+  animation: canopy-sway 9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.garden-sun-ring {
+  animation: dash-orbit 22s linear infinite;
+}
+
+.garden-waterfall__shine {
+  animation: water-shine 4.8s linear infinite;
+}
+
+.garden-waterfall__shine--fall {
+  animation-duration: 5.8s;
+}
+
+.garden-petal {
+  animation: petal-drift 9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.garden-petal--two {
+  animation-duration: 11s;
+  animation-delay: -3s;
+}
+
+.garden-petal--three {
+  animation-duration: 8s;
+  animation-delay: -5s;
+}
+
+.garden-petal--four {
+  animation-duration: 10s;
+  animation-delay: -1.5s;
+}
+
+.portrait-petal {
+  animation: petal-drift 10s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.portrait-petal--two {
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+
+.portrait-petal--three {
+  animation-duration: 8.5s;
+  animation-delay: -2s;
+}
+
+.portrait-glow {
+  animation: aura-pulse 7s ease-in-out infinite;
+}
+
+.portrait-branch {
+  animation: branch-sway 10s ease-in-out infinite;
+}
+
+.portrait-branch--right {
+  animation-delay: -4s;
+}
+
+.garden-birds {
+  animation: cloud-drift 36s ease-in-out infinite alternate;
+}
+
+@keyframes deer-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes deer-tail {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(2px, -2px);
+  }
+}
+
+@keyframes deer-ear {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.2px);
+  }
+}
+
+@keyframes deer-bloom {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes aura-pulse {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes motes {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cloud-drift {
+  0% {
+    transform: translateX(-10px);
+  }
+  100% {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes firefly-float {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.35;
+  }
+  35% {
+    transform: translate(8px, -12px);
+    opacity: 0.95;
+  }
+  65% {
+    transform: translate(-5px, -18px);
+    opacity: 0.7;
+  }
+}
+
+@keyframes flower-glow {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lantern-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes canopy-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.6deg);
+  }
+}
+
+@keyframes dash-orbit {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes water-shine {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes petal-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate(6px, -10px) rotate(10deg);
+    opacity: 0.82;
+  }
+}
+
+@keyframes branch-sway {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}

@@ -1,38 +1,35 @@
-import { NAV_ITEMS } from '../../lib/navigation'
-import { GrowthIcon, IslandIcon, LetterIcon, TideIcon } from '../ui/Icons'
-import './chrome.css'
+import { NavLink } from 'react-router-dom'
+import { Home, MailOpen, PenLine, Sprout } from 'lucide-react'
+import { NAV_ITEMS } from '@/lib/navigation'
+import { cn } from '@/lib/utils'
 
-interface MobileDockProps {
-  activeId: string
+function DockIcon({ path }: { path: string }) {
+  if (path === '/journal') return <PenLine aria-hidden='true' />
+  if (path === '/history') return <MailOpen aria-hidden='true' />
+  if (path === '/growth') return <Sprout aria-hidden='true' />
+  return <Home aria-hidden='true' />
 }
 
-function iconFor(id: string) {
-  if (id === 'mood') return <TideIcon />
-  if (id === 'journal') return <LetterIcon />
-  if (id === 'growth') return <GrowthIcon />
-  return <IslandIcon />
-}
-
-export function MobileDock({ activeId }: MobileDockProps) {
+export function MobileDock() {
   return (
-    <nav className="mobile-dock" aria-label="移动端导航">
-      <div className="mobile-dock__inner">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeId === item.id
-          return (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className={`mobile-dock__item${isActive ? ' is-active' : ''}`}
-              aria-current={isActive ? 'location' : undefined}
-            >
-              <span className="mobile-dock__icon" aria-hidden="true">
-                {iconFor(item.id)}
-              </span>
-              <span className="mobile-dock__label">{item.label}</span>
-            </a>
-          )
-        })}
+    <nav className='mobile-dock' aria-label='移动端导航'>
+      <div className='mobile-dock__inner'>
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            aria-label={`${item.label}：${item.hint}`}
+            className={({ isActive }) =>
+              cn('mobile-dock__link', isActive && 'is-active')
+            }
+          >
+            <span className='mobile-dock__icon'>
+              <DockIcon path={item.to} />
+            </span>
+            <span className='mobile-dock__label'>{item.label}</span>
+          </NavLink>
+        ))}
       </div>
     </nav>
   )

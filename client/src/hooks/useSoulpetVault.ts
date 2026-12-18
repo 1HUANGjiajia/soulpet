@@ -176,3 +176,5 @@ export function useSoulpetVault() {
     dismissWarning,
   }
 }
+
+export type SoulpetVaultValue = ReturnType<typeof useSoulpetVault>

@@ -1,54 +1,63 @@
 import { useEffect, useState } from 'react'
-import { formatTodayLabel } from '../../lib/date'
-import { NAV_ITEMS } from '../../lib/navigation'
-import { BrandMark } from '../ui/BrandMark'
-import { MoonIcon } from '../ui/Icons'
-import './chrome.css'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Sun } from 'lucide-react'
+import { BrandMark } from '@/components/brand/BrandMark'
+import { BreathPause } from './BreathPause'
+import { formatTodayLabel } from '@/lib/date'
+import { NAV_ITEMS } from '@/lib/navigation'
+import { cn } from '@/lib/utils'
 
-interface SiteHeaderProps {
-  activeId: string
-}
-
-export function SiteHeader({ activeId }: SiteHeaderProps) {
+export function SiteHeader() {
+  const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 36)
+    const handleScroll = () => setScrolled(window.scrollY > 28)
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   return (
-    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
-      <div className="container site-header__inner">
-        <a className="brand" href="#island" aria-label="SoulPet 心屿，回到岛屿">
-          <BrandMark className="brand__mark" />
-          <span className="brand__word">soulpet</span>
-          <span className="brand__seal">心屿</span>
-        </a>
+    <header
+      className={cn(
+        'site-header',
+        scrolled && 'is-scrolled',
+        pathname === '/' && 'is-home',
+      )}
+    >
+      <div className='site-header__inner shell-container'>
+        <Link to='/' className='brand-lockup' aria-label='SoulPet 心屿，回到首页'>
+          <BrandMark className='brand-lockup__mark' />
+          <span className='brand-lockup__word'>SoulPet</span>
+          <span className='brand-lockup__seal'>心屿</span>
+        </Link>
 
-        <nav className="site-nav" aria-label="主导航">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeId === item.id
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className={`site-nav__link${isActive ? ' is-active' : ''}`}
-                aria-current={isActive ? 'location' : undefined}
-              >
-                {item.label}
-              </a>
-            )
-          })}
+        <nav className='site-nav' aria-label='主导航'>
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              aria-label={`${item.label}：${item.hint}`}
+              className={({ isActive }) =>
+                cn('site-nav__link', isActive && 'is-active')
+              }
+            >
+              <span className='site-nav__chapter' aria-hidden='true'>
+                {item.chapter}
+              </span>
+              <span className='site-nav__label'>{item.label}</span>
+            </NavLink>
+          ))}
         </nav>
 
-        <div className="site-header__meta">
-          <span className="site-header__date">
-            <MoonIcon />
-            <span>{formatTodayLabel()}</span>
+        <div className='site-header__tools'>
+          <span className='site-header__date'>
+            <Sun aria-hidden='true' />
+            {formatTodayLabel()}
           </span>
+          <BreathPause triggerClassName='header-round-button' showLabel />
         </div>
       </div>
     </header>

@@ -14,28 +14,28 @@ export interface GrowthStage {
 export const GROWTH_STAGES: readonly GrowthStage[] = [
   {
     level: 1,
-    name: '初遇的微光',
+    name: '初醒的嫩芽',
     note: '一切从一句「你好」开始。',
   },
   {
     level: 2,
-    name: '岸边的低语',
+    name: '第一片新叶',
     note: '你的心事，开始有了回声。',
   },
   {
     level: 3,
-    name: '潮汐的同行者',
-    note: '你们已经一起看过几次潮起潮落。',
+    name: '半开的晨花',
+    note: '你们已经一起看过几次日出。',
   },
   {
     level: 4,
-    name: '岛屿的守望者',
-    note: '棉花糖的灯，会为更多夜晚亮着。',
+    name: '会发光的花园',
+    note: '棉花糖的鹿角，会为你亮起更多小花。',
   },
   {
     level: 5,
-    name: '星海的灯塔',
-    note: '每一封信，都让这座小岛更亮一点。',
+    name: '整座春天',
+    note: '每一封信，都让这座岛更靠近晨光。',
   },
 ]
 
@@ -137,4 +137,3 @@ export function buildGrowthSummary(
     week,
   }
 }
-
