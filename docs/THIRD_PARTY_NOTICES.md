@@ -19,7 +19,8 @@
 | tw-animate-css | 1.5.0 | MIT | Radix 状态动画工具类 |
 | @fontsource-variable/cormorant-garamond | 5.3.1 | SIL OFL 1.1 | 英文展示字体 |
 | @fontsource-variable/manrope | 5.3.2 | SIL OFL 1.1 | 界面正文与标签 |
-| @fontsource-variable/noto-serif-sc | 5.3.2 | SIL OFL 1.1 | 中文标题与日记正文 |
+| @fontsource-variable/noto-serif-sc | 5.3.2 | SIL OFL 1.1 | 中文正文、回信与信纸 |
+| @fontsource/zcool-xiaowei | 5.3.1 | SIL OFL 1.1 | 中文展示标题（站酷小薇） |
 | express | 5.3.0 | MIT | 服务端 API 与静态资源 |
 | dotenv | 18.0.10 | BSD-2-Clause | 读取 `server/.env` |
 
@@ -43,7 +44,7 @@
 
 ### shadcn-admin（MIT）
 
-来源：[satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin)。本轮直接迁移并按 SoulPet 主题重写的文件：
+来源：[satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin)。直接迁移其组件结构与 `cn` 工具，并在 2026-12-18 的「蓝调潮汐」重设计中把视觉层改写为项目原生 CSS 类：
 
 - `client/src/components/ui/button.tsx`
 - `client/src/components/ui/input.tsx`
@@ -51,7 +52,7 @@
 - `client/src/components/ui/dialog.tsx`
 - `client/src/components/ui/badge.tsx`
 - `client/src/lib/utils.ts` 中的 `cn`
-- `client/components.json` 与 Tailwind CSS 4 / CSS 变量式主题结构
+- `client/components.json` 与 Tailwind CSS 4 / CSS 变量式主题工程结构（当前视觉样式位于 `client/src/styles/`，由设计 token 驱动）
 
 许可证原文：[licenses/shadcn-admin-LICENSE.txt](./licenses/shadcn-admin-LICENSE.txt)（Copyright © 2024 Sat Naing）。相关文件保留了来源注释。
 
@@ -74,9 +75,12 @@
 - Cormorant Garamond：https://github.com/CatharsisFonts/Cormorant （SIL OFL 1.1）
 - Manrope：https://github.com/sharanda/manrope （SIL OFL 1.1）
 - Noto Serif SC：https://github.com/notofonts/noto-cjk （SIL OFL 1.1）
-- 字体通过 `@fontsource-variable/*` 在本地打包，不依赖 Google Fonts 运行时网络请求。许可证原文位于各包的 `node_modules/@fontsource-variable/*/LICENSE`。
+- ZCOOL XiaoWei（站酷小薇）：https://github.com/google/fonts/tree/main/ofl/zcoolxiaowei （SIL OFL 1.1）
+- 阿里妈妈刀隶体（Alimama DaoLiTi）：https://www.iconfont.cn/fonts/detail?cnid=1ntUmJ7Q4Jhw ，版权归阿里巴巴（中国）有限公司所有；按阿里妈妈字体法律声明免费用于商业与非商业用途、允许嵌入式使用（不得修改、拆分或转售）。本项目仅将其原始 WOFF2 文件用于「给今天的自己，留一封信」标题的 `@font-face`，文件位于 `client/public/fonts/alimama-dao-li-ti.woff2`。
+- 字体通过 `@fontsource-variable/*` 与 `@fontsource/*` 在本地打包，不依赖 Google Fonts 运行时网络请求。许可证原文位于各包的 `node_modules/@fontsource*/*/LICENSE`。
 
-## 原创资产
+## 视觉资产
 
-- 云鹿「棉花糖」、岛屿花园、晨光拱门、玻璃花房、老树、瀑布、云海、情绪花朵、品牌标记与所有页面装饰插画，均为本轮重新设计的原创 SVG / CSS。
-- 没有复制或下载任何第三方插画、宠物素材、图片或图标素材；界面线性图标来自 `lucide-react`。
+- **AI 生成插画（本项目专属素材）**：`client/public/art/island-hero.webp`（蓝调浮岛主场景）与 `client/public/art/companion-whale.webp`（云鲸棉花糖肖像）由本项目在 2026-12-18 重设计期间通过 WorkBuddy ImageGen 生成，生成画幅分别为 16:9 2K 与 1:1 2K，随后压缩为 WebP。完整英文提示词与用途见 [design-system.md](./design-system.md) 第 5 节。两张图均为 AI 生成视觉素材，如需商业发布请按平台条款自行确认版权与素材规范。
+- **原创 SVG / CSS**：品牌标记（`components/brand/BrandMark.tsx`）、favicon、潮位管与潮汐印章、信纸横线、成长航线、星点与光晕、呼吸月轮、页面装饰与全部版式由本项目以 SVG / CSS 手工实现。
+- 界面线性图标来自 `lucide-react`（ISC）；未复制或下载其他第三方插画、宠物或图片素材。

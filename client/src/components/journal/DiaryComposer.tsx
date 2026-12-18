@@ -12,7 +12,12 @@ import { MAX_DIARY_CHARS } from '@/lib/storage'
 import { getMoodDefinition, moodCssVars } from '@/lib/moods'
 import { cn } from '@/lib/utils'
 
-export function DiaryComposer() {
+interface DiaryComposerProps {
+  /** 首页已在「今日潮汐」选过心情，信纸内不再重复一组印章。 */
+  showMoodPicker?: boolean
+}
+
+export function DiaryComposer({ showMoodPicker = true }: DiaryComposerProps) {
   const { todayMood, diariesReadable, diaryError, saveDiary } = useSoulpet()
   const draft = useDiaryDraft()
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +52,7 @@ export function DiaryComposer() {
     }
 
     draft.reset()
-    setSaved('收好了。它已经躺在了岸边；想听回信，就把它交给棉花糖。')
+    setSaved('收好了。它已经交给潮水；想听回音，就请棉花糖读一读。')
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -71,9 +76,11 @@ export function DiaryComposer() {
     >
       <div className='diary-composer__head'>
         <div>
-          <p className='eyebrow'>A LETTER TO TODAY</p>
+          <p className='kicker kicker--ink'>
+            写给今天 <em>a letter to today</em>
+          </p>
           <h2 className='diary-composer__title' id='diary-composer-title'>
-            写给今天的自己
+            <span className='lishu-seg'>给今天的自己<span className='lishu-punct'>，</span></span><span className='lishu-seg'>留一封信</span>
           </h2>
         </div>
         <div className='diary-composer__date'>
@@ -82,7 +89,7 @@ export function DiaryComposer() {
             <span
               className='diary-stamp'
               style={moodCssVars(moodDefinition)}
-              title='今天的心情花印'
+              title='今天的心情印章'
             >
               <MoodGlyph glyph={moodDefinition.glyph} />
               {moodDefinition.id}
@@ -90,7 +97,7 @@ export function DiaryComposer() {
           ) : (
             <span className='diary-stamp is-empty' title='还没有选择今天的心情'>
               <Sparkles aria-hidden='true' />
-              未盖花印
+              未选潮色
             </span>
           )}
         </div>
@@ -100,42 +107,45 @@ export function DiaryComposer() {
         今天有什么事情让你印象深刻？开心也好，难过也好，都值得被轻轻记下来。
       </p>
 
-      <MoodPicker
-        variant='paper'
-        title='给这封信盖一枚心情花印'
-        className='diary-composer__mood'
-      />
+      {showMoodPicker ? (
+        <MoodPicker
+          variant='paper'
+          title='给这封信盖一枚心情印章'
+          className='diary-composer__mood'
+        />
+      ) : null}
 
       {!diariesReadable ? (
-        <p className='diary-composer__error' role='alert'>
+        <p className='diary-composer__notice is-error' role='alert'>
           {diaryError ??
             '本机里的旧日记暂时无法读取。为了保护原来的内容，已暂停保存新的手记。'}
         </p>
       ) : null}
 
-      <label className='sr-only' htmlFor='letter-editor'>
-        写下今天的心事
-      </label>
-      <Textarea
-        id='letter-editor'
-        className='diary-composer__textarea'
-        value={draft.content}
-        onChange={(event) => handleChange(event.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder='亲爱的自己，今天……'
-        maxLength={MAX_DIARY_CHARS}
-        rows={10}
-        spellCheck={false}
-        aria-describedby='diary-prompt diary-count'
-      />
-
-      <div className='diary-composer__meta'>
-        <span className={cn('diary-composer__draft', draft.status === 'error' && 'is-error')}>
-          {draftLabel}
-        </span>
-        <span id='diary-count'>
-          {draft.content.length} / {MAX_DIARY_CHARS}
-        </span>
+      <div className='diary-composer__sheet'>
+        <label className='sr-only' htmlFor='letter-editor'>
+          写下今天的心事
+        </label>
+        <Textarea
+          id='letter-editor'
+          className='diary-composer__textarea'
+          value={draft.content}
+          onChange={(event) => handleChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder='亲爱的自己，今天……'
+          maxLength={MAX_DIARY_CHARS}
+          rows={9}
+          spellCheck={false}
+          aria-describedby='diary-prompt diary-count'
+        />
+        <div className='diary-composer__meta'>
+          <span className={cn('diary-composer__draft', draft.status === 'error' && 'is-error')}>
+            {draftLabel}
+          </span>
+          <span id='diary-count'>
+            {draft.content.length} / {MAX_DIARY_CHARS}
+          </span>
+        </div>
       </div>
 
       <div className='diary-composer__footer'>
@@ -145,11 +155,7 @@ export function DiaryComposer() {
         </p>
         <div className='diary-composer__actions'>
           <span className='diary-composer__shortcut'>Ctrl / ⌘ + Enter</span>
-          <Button
-            type='submit'
-            size='lg'
-            disabled={!draft.content.trim() || !diariesReadable}
-          >
+          <Button type='submit' size='lg' disabled={!draft.content.trim() || !diariesReadable}>
             <PenLine aria-hidden='true' />
             收好这封信
           </Button>
@@ -157,12 +163,12 @@ export function DiaryComposer() {
       </div>
 
       {saved ? (
-        <p className='diary-composer__success' role='status'>
+        <p className='diary-composer__notice is-success' role='status'>
           {saved}
         </p>
       ) : null}
       {error ? (
-        <p className='diary-composer__error' role='alert'>
+        <p className='diary-composer__notice is-error' role='alert'>
           {error}
         </p>
       ) : null}

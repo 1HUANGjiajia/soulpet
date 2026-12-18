@@ -1,13 +1,13 @@
 import { NavLink } from 'react-router-dom'
-import { Home, MailOpen, PenLine, Sprout } from 'lucide-react'
+import { House, MailOpen, PenLine, Waves } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 function DockIcon({ path }: { path: string }) {
   if (path === '/journal') return <PenLine aria-hidden='true' />
   if (path === '/history') return <MailOpen aria-hidden='true' />
-  if (path === '/growth') return <Sprout aria-hidden='true' />
-  return <Home aria-hidden='true' />
+  if (path === '/growth') return <Waves aria-hidden='true' />
+  return <House aria-hidden='true' />
 }
 
 export function MobileDock() {
@@ -20,9 +20,7 @@ export function MobileDock() {
             to={item.to}
             end={item.to === '/'}
             aria-label={`${item.label}：${item.hint}`}
-            className={({ isActive }) =>
-              cn('mobile-dock__link', isActive && 'is-active')
-            }
+            className={({ isActive }) => cn('mobile-dock__link', isActive && 'is-active')}
           >
             <span className='mobile-dock__icon'>
               <DockIcon path={item.to} />
@@ -34,4 +32,3 @@ export function MobileDock() {
     </nav>
   )
 }
-

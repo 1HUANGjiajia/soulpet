@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { BrandMark } from '@/components/brand/BrandMark'
+import { DisplayText } from '@/components/ui/display-text'
 import { NAV_ITEMS } from '@/lib/navigation'
 
 export function SiteFooter() {
@@ -12,11 +13,13 @@ export function SiteFooter() {
       <div className='shell-container site-footer__inner'>
         <div className='site-footer__lead'>
           <div>
-            <p className='eyebrow site-footer__eyebrow'>SOULPET · 心屿</p>
+            <p className='kicker'>SoulPet 心屿 <em>an island that writes back</em></p>
             <p className='site-footer__tagline'>
-              让每一种情绪，
+              <DisplayText text='让每一种情绪，' />
               <br />
-              <span>都有一个温柔的回应。</span>
+              <span>
+                <DisplayText text='都在潮汐里得到回声。' />
+              </span>
             </p>
           </div>
           <Link to='/' className='site-footer__top'>
@@ -30,15 +33,16 @@ export function SiteFooter() {
             <div className='brand-lockup brand-lockup--footer'>
               <BrandMark className='brand-lockup__mark' />
               <span className='brand-lockup__word'>SoulPet</span>
-              <span className='brand-lockup__seal'>心屿</span>
+              <span className='brand-lockup__divider' aria-hidden='true' />
+              <span className='brand-lockup__cn'>心屿</span>
             </div>
             <p>
-              一座漂浮在云海上的小花园。把今天的心情写下来，交给会回信的云鹿棉花糖；不必急着好起来，先在这里坐一会儿。
+              一座在蓝调时刻亮灯的夜光浮岛。把今天的心情写下来，交给会回信的云鲸棉花糖；不必急着好起来，先在这里靠一会儿。
             </p>
           </div>
 
           <nav className='site-footer__nav' aria-label='页脚导航'>
-            <p className='site-footer__label'>岛上的门</p>
+            <p className='site-footer__label'>岛上的去处</p>
             {NAV_ITEMS.map((item) => (
               <Link key={item.to} to={item.to}>
                 <span>{item.label}</span>
@@ -59,10 +63,9 @@ export function SiteFooter() {
 
         <div className='site-footer__bottom'>
           <span>© {year} SoulPet 心屿</span>
-          <span>愿你今天的天气，都有人接住。</span>
+          <span>愿你今天的潮汐，都有人接住。</span>
         </div>
       </div>
     </footer>
   )
 }
-

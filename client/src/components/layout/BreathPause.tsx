@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { DisplayText } from '@/components/ui/display-text'
 
 /**
  * The breathing rhythm and pause/resume idea are adapted from
@@ -123,16 +124,20 @@ export function BreathPause({ triggerClassName, showLabel = false }: BreathPause
           aria-label='停一停，做一次呼吸'
         >
           <Wind aria-hidden='true' />
-          {showLabel ? <span className='header-round-button__label'>停一停</span> : null}
+          {showLabel ? <span className='header-pause__label'>停一停</span> : null}
         </button>
       </DialogTrigger>
 
-      <DialogContent className='breath-dialog'>
+      <DialogContent className='dialog-content--dark breath-dialog'>
         <DialogHeader>
-          <span className='eyebrow'>A SMALL PAUSE</span>
-          <DialogTitle>停一停，和云一起呼吸。</DialogTitle>
+          <p className='kicker'>停一停 <em>a small pause</em></p>
+          <DialogTitle>
+            <DisplayText text='和海一起，' />
+            <br className='breath-br' />
+            <DisplayText text='慢慢呼吸。' />
+          </DialogTitle>
           <DialogDescription>
-            跟着圆圈：吸气 4 秒，停留 2 秒，呼气 5 秒，再停留 2 秒。不需要做得完美，只要把注意力放回呼吸上。
+            跟着那枚月亮：吸气 4 秒，停留 2 秒，呼气 5 秒，再停留 2 秒。不需要做得完美，只要把注意力放回呼吸上。
           </DialogDescription>
         </DialogHeader>
         <BreathingContent />

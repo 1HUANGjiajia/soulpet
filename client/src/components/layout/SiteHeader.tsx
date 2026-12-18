@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Sun } from 'lucide-react'
+import { MoonStar } from 'lucide-react'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { BreathPause } from './BreathPause'
 import { formatTodayLabel } from '@/lib/date'
@@ -12,7 +12,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 28)
+    const handleScroll = () => setScrolled(window.scrollY > 24)
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
@@ -30,7 +30,8 @@ export function SiteHeader() {
         <Link to='/' className='brand-lockup' aria-label='SoulPet 心屿，回到首页'>
           <BrandMark className='brand-lockup__mark' />
           <span className='brand-lockup__word'>SoulPet</span>
-          <span className='brand-lockup__seal'>心屿</span>
+          <span className='brand-lockup__divider' aria-hidden='true' />
+          <span className='brand-lockup__cn'>心屿</span>
         </Link>
 
         <nav className='site-nav' aria-label='主导航'>
@@ -40,13 +41,9 @@ export function SiteHeader() {
               to={item.to}
               end={item.to === '/'}
               aria-label={`${item.label}：${item.hint}`}
-              className={({ isActive }) =>
-                cn('site-nav__link', isActive && 'is-active')
-              }
+              className={({ isActive }) => cn('site-nav__link', isActive && 'is-active')}
             >
-              <span className='site-nav__chapter' aria-hidden='true'>
-                {item.chapter}
-              </span>
+              <i className='site-nav__dot' aria-hidden='true' />
               <span className='site-nav__label'>{item.label}</span>
             </NavLink>
           ))}
@@ -54,13 +51,12 @@ export function SiteHeader() {
 
         <div className='site-header__tools'>
           <span className='site-header__date'>
-            <Sun aria-hidden='true' />
+            <MoonStar aria-hidden='true' />
             {formatTodayLabel()}
           </span>
-          <BreathPause triggerClassName='header-round-button' showLabel />
+          <BreathPause triggerClassName='header-pause' showLabel />
         </div>
       </div>
     </header>
   )
 }
-

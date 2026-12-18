@@ -1,33 +1,35 @@
 import type { ReactNode } from 'react'
 
 interface PageIntroProps {
-  chapter: string
-  kicker: string
+  label: string
+  script?: string
   title: ReactNode
   lead?: ReactNode
   aside?: ReactNode
   titleId?: string
 }
 
-export function PageIntro({ chapter, kicker, title, lead, aside, titleId }: PageIntroProps) {
+export function PageIntro({ label, script, title, lead, aside, titleId }: PageIntroProps) {
   return (
     <header className='page-intro'>
-      <div className='page-intro__mark'>
-        <span className='chapter-number' aria-hidden='true'>
-          {chapter}
-        </span>
-        <span className='page-intro__rule' aria-hidden='true' />
-        <span className='eyebrow page-intro__eyebrow'>{kicker}</span>
-      </div>
-      <div className='page-intro__body'>
-        <div className='page-intro__copy'>
-          <h1 className='display-title page-intro__title' id={titleId}>
+      <div className='page-intro__art' aria-hidden='true' />
+      <div className='page-intro__glow' aria-hidden='true' />
+      <div className='shell-container page-intro__inner'>
+        <p className='kicker page-intro__kicker'>
+          <span>{label}</span>
+          {script ? <em>{script}</em> : null}
+        </p>
+        <div className='page-intro__grid'>
+          <h1 className='page-intro__title' id={titleId}>
             {title}
           </h1>
-          {lead ? <p className='page-intro__lead'>{lead}</p> : null}
+          <div className='page-intro__side'>
+            {lead ? <p className='page-intro__lead'>{lead}</p> : null}
+            {aside ? <div className='page-intro__aside'>{aside}</div> : null}
+          </div>
         </div>
-        {aside ? <div className='page-intro__aside'>{aside}</div> : null}
       </div>
+      <div className='page-intro__horizon' aria-hidden='true' />
     </header>
   )
 }
