@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
-import type { MoodId } from '@/types'
+import type { MoodId, PetAction } from '@/types'
 import { getMoodDefinition, moodCssVars } from '@/lib/moods'
+import { PET_BEHAVIOR_META } from '@/lib/pet'
 
 type PortraitTheme = 'day' | 'dusk'
 
@@ -8,6 +9,8 @@ interface CompanionPortraitProps {
   mood: MoodId
   level: number
   theme?: PortraitTheme
+  /** 来自 AI 情绪解读的宠物行为；决定云鲸的姿态动画。 */
+  action?: PetAction | null
   className?: string
 }
 
@@ -21,24 +24,35 @@ const STAR_POINTS = [
 
 /**
  * 云鲸信使「棉花糖」的肖像。插画负责气质，CSS 负责让它随心情发光、
- * 随成长等级在脊背上亮起更多星点。
+ * 随成长等级在脊背上亮起更多星点，并按情绪解读给出的行为做出对应姿态。
  */
 export function CompanionPortrait({
   mood,
   level,
   theme = 'dusk',
+  action = null,
   className,
 }: CompanionPortraitProps) {
   const moodDefinition = getMoodDefinition(mood)
   const stars = Math.min(Math.max(level, 1), STAR_POINTS.length)
   const style = moodDefinition ? (moodCssVars(moodDefinition) as CSSProperties) : undefined
+  const behavior = action ? PET_BEHAVIOR_META[action] : null
+  const classNames = [
+    'companion-portrait',
+    `companion-portrait--${theme}`,
+    behavior ? `companion-portrait--motion-${behavior.motion}` : '',
+    className || '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div
-      className={`companion-portrait companion-portrait--${theme}${className ? ` ${className}` : ''}`}
+      className={classNames}
       style={style}
       role='img'
-      aria-label={`云鲸信使棉花糖正浮在月潮上空，此刻的心情是${moodDefinition?.id ?? '平静'}，已经亮起 ${stars} 颗星。`}
+      data-action={behavior?.action ?? undefined}
+      aria-label={`云鲸信使棉花糖正浮在月潮上空，此刻的心情是${moodDefinition?.id ?? '平静'}，已经亮起 ${stars} 颗星${behavior ? `，正在${behavior.action}` : ''}。`}
     >
       <img
         className='companion-portrait__art'
@@ -48,6 +62,7 @@ export function CompanionPortrait({
         decoding='async'
       />
       <span className='companion-portrait__aura' aria-hidden='true' />
+      <span className='companion-portrait__ripple' aria-hidden='true' />
       <span className='companion-portrait__stars' aria-hidden='true'>
         {STAR_POINTS.slice(0, stars).map((star, index) => (
           <i

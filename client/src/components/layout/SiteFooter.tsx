@@ -55,6 +55,10 @@ export function SiteFooter() {
             <p className='site-footer__label'>请放心</p>
             <p>手记和心情只保存在这台设备的浏览器里，不会自动上传云端。</p>
             <p>AI 回信由服务端代理 DeepSeek 生成，只有你亲手寄出时才会发生。</p>
+            <Link to='/memories' className='site-footer__memory'>
+              岛屿记忆收藏
+              <ArrowUpRight aria-hidden='true' />
+            </Link>
             <p className='site-footer__boundary'>
               SoulPet 不是医疗服务，也不能替代专业心理咨询。如果你或身边的人正处在危险中，请立即联系当地紧急服务或可信任的人。
             </p>

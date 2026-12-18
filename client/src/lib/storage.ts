@@ -1,13 +1,39 @@
-import type { CompanionEcho, DiaryDraft, DiaryEntry, MoodId } from '../types'
+import type {
+  CompanionEcho,
+  DiaryDraft,
+  DiaryEntry,
+  EmotionAnalysisRecord,
+  MemoryExtractionState,
+  MoodId,
+  PetBehavior,
+  SoulpetMeta,
+  UserMemory,
+} from '../types'
 import { toDateKey } from './date'
 import { isMoodId } from './moods'
+import { clampImportance, isMemoryCategory, parseEmotionAnalysis } from './emotion'
+import { normalizeMemoryContent } from './memory'
+import { parsePetBehavior } from './pet'
 
 export const STORAGE_KEYS = {
   diaries: 'soulpet-diaries',
   moods: 'soulpet-moods',
   draft: 'soulpet-diary-draft',
   echoes: 'soulpet-echoes',
+  analyses: 'soulpet-analyses',
+  memories: 'soulpet-memories',
+  pet: 'soulpet-pet',
+  meta: 'soulpet-meta',
 } as const
+
+/**
+ * 存储结构版本：
+ * - 0 / 1：只有日记、心情、草稿、回信四个旧键；
+ * - 2：新增情绪解读（soulpet-analyses）、长期记忆（soulpet-memories）、
+ *      宠物行为（soulpet-pet）与元信息（soulpet-meta）。
+ * 升级只新增键与字段，不重写旧数据，旧版本键继续原样沿用。
+ */
+export const STORAGE_SCHEMA_VERSION = 2
 
 export const MAX_DIARY_CHARS = 2000
 
@@ -278,6 +304,12 @@ export function loadEchoes(): Record<string, CompanionEcho> {
     const echoes: Record<string, CompanionEcho> = {}
     for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
       if (!isStoredEcho(value)) continue
+      const record = value as unknown as Record<string, unknown>
+      const usedMemoryIds = Array.isArray(record.usedMemoryIds)
+        ? record.usedMemoryIds
+            .filter((item): item is string => typeof item === 'string' && item.length > 0)
+            .slice(0, 10)
+        : undefined
       echoes[key] = {
         reply: value.reply,
         model: typeof value.model === 'string' ? value.model : '',
@@ -285,6 +317,7 @@ export function loadEchoes(): Record<string, CompanionEcho> {
           typeof value.createdAt === 'string'
             ? value.createdAt
             : new Date().toISOString(),
+        ...(usedMemoryIds && usedMemoryIds.length > 0 ? { usedMemoryIds } : {}),
       }
     }
     return echoes
@@ -305,4 +338,376 @@ export function saveEcho(entryId: string, echo: CompanionEcho): void {
   } catch (error) {
     throw new Error(storageWriteMessage(error), { cause: error })
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * 元信息与版本迁移
+ * ------------------------------------------------------------------------- */
+
+function defaultLegacyMeta(): SoulpetMeta {
+  return { schemaVersion: 0, lastSeenLevel: 0, createdAt: '', updatedAt: '' }
+}
+
+export function createDefaultMeta(now = new Date()): SoulpetMeta {
+  const stamp = now.toISOString()
+  return { schemaVersion: STORAGE_SCHEMA_VERSION, lastSeenLevel: 1, createdAt: stamp, updatedAt: stamp }
+}
+
+export function loadMeta(): SoulpetMeta {
+  const storage = getStorage()
+  if (!storage) return defaultLegacyMeta()
+
+  try {
+    const raw = storage.getItem(STORAGE_KEYS.meta)
+    if (!raw) return defaultLegacyMeta()
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultLegacyMeta()
+    const record = parsed as Record<string, unknown>
+    const version = typeof record.schemaVersion === 'number' ? Math.max(0, Math.floor(record.schemaVersion)) : 0
+    const lastSeenLevel =
+      typeof record.lastSeenLevel === 'number' && Number.isFinite(record.lastSeenLevel)
+        ? Math.max(0, Math.floor(record.lastSeenLevel))
+        : 0
+    const now = new Date().toISOString()
+    return {
+      schemaVersion: version,
+      lastSeenLevel,
+      createdAt: typeof record.createdAt === 'string' ? record.createdAt : '',
+      updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : now,
+    }
+  } catch {
+    return defaultLegacyMeta()
+  }
+}
+
+export function saveMeta(meta: SoulpetMeta): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    storage.setItem(STORAGE_KEYS.meta, JSON.stringify(meta))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+/**
+ * 纯函数迁移：旧数据（没有 meta 或版本较低）只补写版本号，
+ * 并把 lastSeenLevel 设为当前等级，避免老用户一打开就弹出历史升级动画。
+ */
+export function migrateMeta(
+  meta: SoulpetMeta,
+  currentLevel: number,
+  now = new Date(),
+): { meta: SoulpetMeta; changed: boolean } {
+  if (meta.schemaVersion >= STORAGE_SCHEMA_VERSION) {
+    return { meta, changed: false }
+  }
+  const stamp = now.toISOString()
+  const safeLevel = Math.max(1, Math.floor(currentLevel) || 1)
+  return {
+    meta: {
+      schemaVersion: STORAGE_SCHEMA_VERSION,
+      lastSeenLevel: Math.max(safeLevel, meta.lastSeenLevel || 0),
+      createdAt: meta.createdAt || stamp,
+      updatedAt: stamp,
+    },
+    changed: true,
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 情绪解读
+ * ------------------------------------------------------------------------- */
+
+function parseMemoryExtractionState(value: unknown): MemoryExtractionState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { status: 'pending' }
+  const record = value as Record<string, unknown>
+  const status =
+    record.status === 'done' || record.status === 'failed' || record.status === 'pending'
+      ? record.status
+      : 'pending'
+  const extractedAt = typeof record.extractedAt === 'string' ? record.extractedAt : undefined
+  const count =
+    typeof record.count === 'number' && Number.isFinite(record.count) && record.count >= 0
+      ? Math.floor(record.count)
+      : undefined
+  const message = typeof record.message === 'string' ? record.message : undefined
+  return {
+    status,
+    ...(extractedAt ? { extractedAt } : {}),
+    ...(typeof count === 'number' ? { count } : {}),
+    ...(message ? { message } : {}),
+  }
+}
+
+function parseAnalysisRecord(value: unknown): EmotionAnalysisRecord | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const analysis = parseEmotionAnalysis(record)
+  if (!analysis) return null
+  return {
+    ...analysis,
+    model: typeof record.model === 'string' ? record.model : '',
+    analyzedAt:
+      typeof record.analyzedAt === 'string' && record.analyzedAt
+        ? record.analyzedAt
+        : new Date().toISOString(),
+    memoryExtraction: parseMemoryExtractionState(record.memoryExtraction),
+  }
+}
+
+export function loadAnalyses(): Record<string, EmotionAnalysisRecord> {
+  const storage = getStorage()
+  if (!storage) return {}
+  try {
+    const raw = storage.getItem(STORAGE_KEYS.analyses)
+    if (!raw) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const analyses: Record<string, EmotionAnalysisRecord> = {}
+    for (const [entryId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const record = parseAnalysisRecord(value)
+      if (record) analyses[entryId] = record
+    }
+    return analyses
+  } catch {
+    return {}
+  }
+}
+
+export function saveAnalysisRecord(entryId: string, record: EmotionAnalysisRecord): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const existing = readObjectWithBackup(STORAGE_KEYS.analyses)
+  try {
+    storage.setItem(STORAGE_KEYS.analyses, JSON.stringify({ ...existing, [entryId]: record }))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+function removeKeyFromStoredObject(key: string, id: string): Record<string, unknown> {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const existing = readObjectWithBackup(key)
+  if (!(id in existing)) return existing
+  const next = { ...existing }
+  delete next[id]
+  try {
+    storage.setItem(key, JSON.stringify(next))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+  return next
+}
+
+/* ---------------------------------------------------------------------------
+ * 长期记忆
+ * ------------------------------------------------------------------------- */
+
+export function loadMemories(): UserMemory[] {
+  const storage = getStorage()
+  if (!storage) return []
+  try {
+    const raw = storage.getItem(STORAGE_KEYS.memories)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+
+    const memories: UserMemory[] = []
+    const seenIds = new Set<string>()
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+      const record = item as Record<string, unknown>
+      const content = normalizeMemoryContent(record.content)
+      if (!content) continue
+      if (!isMemoryCategory(record.category)) continue
+      const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim() : ''
+      if (!id || seenIds.has(id)) continue
+      seenIds.add(id)
+      const fallbackStamp = new Date().toISOString()
+      memories.push({
+        id,
+        content: content.slice(0, 80),
+        category: record.category,
+        importance: clampImportance(record.importance),
+        sourceEntryId: typeof record.sourceEntryId === 'string' ? record.sourceEntryId : '',
+        createdAt:
+          typeof record.createdAt === 'string' && record.createdAt ? record.createdAt : fallbackStamp,
+        updatedAt:
+          typeof record.updatedAt === 'string' && record.updatedAt
+            ? record.updatedAt
+            : typeof record.createdAt === 'string' && record.createdAt
+              ? record.createdAt
+              : fallbackStamp,
+      })
+    }
+    return memories
+  } catch {
+    return []
+  }
+}
+
+export function saveMemories(memories: readonly UserMemory[]): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    storage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 宠物行为
+ * ------------------------------------------------------------------------- */
+
+export function loadPetBehavior(): PetBehavior | null {
+  const storage = getStorage()
+  if (!storage) return null
+  try {
+    const raw = storage.getItem(STORAGE_KEYS.pet)
+    if (!raw) return null
+    return parsePetBehavior(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
+export function savePetBehavior(pet: PetBehavior | null): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    if (pet === null) storage.removeItem(STORAGE_KEYS.pet)
+    else storage.setItem(STORAGE_KEYS.pet, JSON.stringify(pet))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 删除与清空：日记、回信、分析、来源记忆、宠物状态联动
+ * ------------------------------------------------------------------------- */
+
+function rawEntryBaseId(record: unknown): string | null {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return null
+  const item = record as Record<string, unknown>
+  if (typeof item.id === 'string' && item.id.trim()) return item.id.trim()
+  const content = typeof item.content === 'string' ? item.content : ''
+  if (!content.trim()) return null
+  const date = typeof item.date === 'string' ? item.date : ''
+  return legacyId(date, content)
+}
+
+/** 删除日记条目，同时保留其它旧对象的原始字段；无法解析时拒绝写入以保护旧数据。 */
+export function deleteDiaryEntry(entryId: string): DiaryEntry[] {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const raw = storage.getItem(STORAGE_KEYS.diaries)
+  if (raw === null) return []
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new Error(PROTECTED_READ_ERROR)
+  }
+  if (!Array.isArray(parsed)) throw new Error(PROTECTED_READ_ERROR)
+
+  const usedIds = new Set<string>()
+  const kept: unknown[] = []
+  for (const item of parsed) {
+    const baseId = rawEntryBaseId(item)
+    if (!baseId) continue
+    let resolved = baseId
+    let suffix = 1
+    while (usedIds.has(resolved)) {
+      resolved = `${baseId}-${suffix}`
+      suffix += 1
+    }
+    usedIds.add(resolved)
+    if (resolved !== entryId) kept.push(item)
+  }
+
+  try {
+    storage.setItem(STORAGE_KEYS.diaries, JSON.stringify(kept))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+  return normalizeDiaryArray(kept)
+}
+
+export function deleteMemoryById(memoryId: string): UserMemory[] {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const current = loadMemories()
+  const next = current.filter((memory) => memory.id !== memoryId)
+  if (next.length !== current.length) saveMemories(next)
+  return next
+}
+
+export function deleteMemoriesBySource(entryId: string): UserMemory[] {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const current = loadMemories()
+  const next = current.filter((memory) => memory.sourceEntryId !== entryId)
+  if (next.length !== current.length) saveMemories(next)
+  return next
+}
+
+export function clearMemoryStorage(): void {
+  saveMemories([])
+}
+
+export interface PurgeEntryResult {
+  entries: DiaryEntry[]
+  echoes: Record<string, CompanionEcho>
+  analyses: Record<string, EmotionAnalysisRecord>
+  memories: UserMemory[]
+  pet: PetBehavior | null
+}
+
+/**
+ * 删除一篇日记时，一并处理它留下的回信、情绪解读、来源记忆，
+ * 以及由它触发的宠物状态，避免留下“幽灵数据”。
+ */
+export function purgeEntry(entryId: string): PurgeEntryResult {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+
+  const entries = deleteDiaryEntry(entryId)
+  removeKeyFromStoredObject(STORAGE_KEYS.echoes, entryId)
+  removeKeyFromStoredObject(STORAGE_KEYS.analyses, entryId)
+  const memories = deleteMemoriesBySource(entryId)
+
+  let pet = loadPetBehavior()
+  if (pet && pet.sourceEntryId === entryId) {
+    try {
+      storage.removeItem(STORAGE_KEYS.pet)
+    } catch (error) {
+      throw new Error(storageWriteMessage(error), { cause: error })
+    }
+    pet = null
+  }
+
+  return {
+    entries,
+    echoes: loadEchoes(),
+    analyses: loadAnalyses(),
+    memories,
+    pet,
+  }
+}
+
+/** 清空全部 SoulPet 本地数据（含草稿、情绪解读、记忆、宠物状态与元信息）。 */
+export function clearAllLocalData(): number {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  const keys: string[] = []
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index)
+    if (key && key.startsWith('soulpet-')) keys.push(key)
+  }
+  for (const key of keys) storage.removeItem(key)
+  return keys.length
 }

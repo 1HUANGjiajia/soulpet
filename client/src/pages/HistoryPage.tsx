@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, MailOpen, Search, Sparkles } from 'lucide-react'
+import { ArrowUpRight, MailOpen, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useSoulpet } from '@/app/useSoulpet'
 import { CompanionRail } from '@/components/companion/CompanionRail'
 import { MoodGlyph } from '@/components/mood/MoodGlyph'
@@ -21,8 +21,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatEntryDate, parseDate } from '@/lib/date'
+import { intensityLabel } from '@/lib/emotion'
 import { MOODS, getMoodDefinition, moodCssVars } from '@/lib/moods'
-import type { DiaryEntry, MoodId } from '@/types'
+import type { ActionResult } from '@/hooks/useSoulpetVault'
+import type { DiaryEntry, EmotionAnalysisRecord, MoodId } from '@/types'
 
 type MoodFilter = 'all' | MoodId
 
@@ -80,17 +82,32 @@ function ArchiveMood({ mood, small = false }: { mood: MoodId | null; small?: boo
 
 function EntryDialog({
   entry,
+  analysis,
+  memoryCount,
   echoText,
   echoModel,
   echoTime,
+  onDelete,
   onClose,
 }: {
   entry: DiaryEntry
+  analysis?: EmotionAnalysisRecord
+  memoryCount: number
   echoText?: string
   echoModel?: string
   echoTime?: string
+  onDelete: () => ActionResult
   onClose: () => void
 }) {
+  const [confirming, setConfirming] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const handleDelete = () => {
+    setDeleteError(null)
+    const result = onDelete()
+    if (!result.ok) setDeleteError(result.message)
+  }
+
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent className='diary-dialog'>
@@ -107,6 +124,27 @@ function EntryDialog({
         </div>
 
         <div className='diary-dialog__letter'>{entry.content}</div>
+
+        {analysis ? (
+          <section className='diary-dialog__reading' aria-label='棉花糖读到的情绪'>
+            <div className='diary-dialog__reading-head'>
+              <span className='diary-dialog__reading-label'>棉花糖读到的情绪</span>
+              <span className='diary-dialog__reading-tone'>
+                {analysis.primaryEmotion} · 强度 {analysis.emotionIntensity}/5 ·{' '}
+                {intensityLabel(analysis.emotionIntensity)}
+              </span>
+            </div>
+            <p>
+              {analysis.emotionReason
+                ? `“${analysis.emotionReason}”`
+                : '信里没有写明具体的原因，但这份心情是真的。'}
+            </p>
+            <small>
+              需要{analysis.companionshipNeed} · 棉花糖会{analysis.suggestedAction}
+              {memoryCount > 0 ? ` · 因此记住了 ${memoryCount} 件事` : ''}
+            </small>
+          </section>
+        ) : null}
 
         {echoText ? (
           <section className='diary-dialog__echo' aria-label='棉花糖的回信'>
@@ -126,14 +164,52 @@ function EntryDialog({
           <p className='diary-dialog__no-echo'>这封信还静静地躺在岸上，没有请棉花糖读过。</p>
         )}
 
-        <DialogFooter className='diary-dialog__footer'>
-          <DialogClose asChild>
-            <Button variant='outline'>合上来信</Button>
-          </DialogClose>
-          <Button asChild>
-            <Link to='/journal'>写一封新的信</Link>
-          </Button>
-        </DialogFooter>
+        {confirming ? (
+          <div className='diary-dialog__confirm' role='alertdialog' aria-label='确认删除这封信'>
+            <strong>要删除这封信吗？</strong>
+            <p>
+              删除后，这封信、棉花糖的回信、情绪解读
+              {memoryCount > 0 ? `，以及由它留下的 ${memoryCount} 条记忆` : ''}
+              会一起消失，无法恢复。
+            </p>
+            {deleteError ? (
+              <p className='diary-dialog__confirm-error' role='alert'>
+                {deleteError}
+              </p>
+            ) : null}
+            <div className='diary-dialog__confirm-actions'>
+              <Button
+                variant='outline'
+                onClick={() => {
+                  setConfirming(false)
+                  setDeleteError(null)
+                }}
+              >
+                先留着这封信
+              </Button>
+              <Button className='btn--danger' onClick={handleDelete}>
+                确认删除
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <DialogFooter className='diary-dialog__footer'>
+            <Button
+              variant='outline'
+              className='btn--danger-outline diary-dialog__delete'
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 aria-hidden='true' />
+              删除这封信
+            </Button>
+            <DialogClose asChild>
+              <Button variant='outline'>合上来信</Button>
+            </DialogClose>
+            <Button asChild>
+              <Link to='/journal'>写一封新的信</Link>
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -141,11 +217,12 @@ function EntryDialog({
 
 export function HistoryPage() {
   usePageTitle('历史')
-  const { entries, echoes } = useSoulpet()
+  const { entries, echoes, analyses, memories, deleteEntry } = useSoulpet()
   const [query, setQuery] = useState('')
   const [moodFilter, setMoodFilter] = useState<MoodFilter>('all')
   const [showAll, setShowAll] = useState(false)
   const [selected, setSelected] = useState<DiaryEntry | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -164,6 +241,18 @@ export function HistoryPage() {
   const visibleEntries = showAll ? filtered : filtered.slice(0, PAGE_SIZE)
   const hasActiveFilters = moodFilter !== 'all' || query.trim().length > 0
   const selectedEcho = selected ? echoes[selected.id] : undefined
+  const selectedAnalysis = selected ? analyses[selected.id] : undefined
+  const selectedMemoryCount = selected
+    ? memories.filter((memory) => memory.sourceEntryId === selected.id).length
+    : 0
+
+  const handleDeleteEntry = (entryId: string): ActionResult => {
+    const result = deleteEntry(entryId)
+    if (!result.ok) return result
+    setSelected(null)
+    setNotice('已删除这封信，以及它的回信、情绪解读和由它留下的记忆。')
+    return result
+  }
 
   const clearFilters = () => {
     setQuery('')
@@ -250,6 +339,13 @@ export function HistoryPage() {
                 )}
               </div>
 
+              {notice ? (
+                <p className='archive__notice' role='status'>
+                  <Sparkles aria-hidden='true' />
+                  {notice}
+                </p>
+              ) : null}
+
               {entries.length === 0 ? (
                 <div className='archive-empty'>
                   <span className='archive-empty__icon' aria-hidden='true'>
@@ -333,9 +429,12 @@ export function HistoryPage() {
       {selected ? (
         <EntryDialog
           entry={selected}
+          analysis={selectedAnalysis}
+          memoryCount={selectedMemoryCount}
           echoText={selectedEcho?.reply}
           echoModel={selectedEcho?.model}
           echoTime={selectedEcho?.createdAt ? formatEntryDate(selectedEcho.createdAt) : undefined}
+          onDelete={() => handleDeleteEntry(selected.id)}
           onClose={() => setSelected(null)}
         />
       ) : null}

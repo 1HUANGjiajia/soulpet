@@ -11,6 +11,7 @@ import './styles/scene.css'
 import './styles/site.css'
 import './styles/home.css'
 import './styles/pages.css'
+import './styles/care.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

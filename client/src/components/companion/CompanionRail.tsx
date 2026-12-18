@@ -11,20 +11,26 @@ import {
 } from '@/lib/moods'
 
 export function CompanionRail() {
-  const { todayMood, growth } = useSoulpet()
+  const { todayMood, growth, pet } = useSoulpet()
   const mood = getMoodDefinition(todayMood)
-  const petMood = todayMood ?? PET_DEFAULT_MOOD
-  const caption = mood?.caption ?? PET_NO_MOOD_CAPTION
+  const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
+  const caption = pet?.message ?? mood?.caption ?? PET_NO_MOOD_CAPTION
   const toneDefinition = MOOD_BY_ID[petMood]
 
   return (
     <aside
       className='companion-rail'
       aria-label='棉花糖的陪伴状态'
-      style={moodCssVars(mood ?? toneDefinition)}
+      style={moodCssVars(toneDefinition)}
+      data-action={pet?.action ?? undefined}
     >
       <div className='companion-rail__portrait'>
-        <CompanionPortrait mood={petMood} level={growth.level} theme='dusk' />
+        <CompanionPortrait
+          mood={petMood}
+          level={growth.level}
+          theme='dusk'
+          action={pet?.action ?? null}
+        />
         <span className='companion-rail__shade' aria-hidden='true' />
       </div>
 
@@ -36,7 +42,7 @@ export function CompanionRail() {
           <h2>棉花糖</h2>
           <span className='companion-rail__status'>
             <i aria-hidden='true' />
-            在月潮上空
+            {pet ? `正在${pet.action}` : '在月潮上空'}
           </span>
         </div>
         <p className='companion-rail__role'>云鲸信使 · 脊背上有会亮的星座</p>

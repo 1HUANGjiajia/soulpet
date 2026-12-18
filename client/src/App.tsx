@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { SoulpetProvider } from '@/app/SoulpetProvider'
+import { LevelUpOverlay } from '@/components/growth/LevelUpOverlay'
 import { MobileDock } from '@/components/layout/MobileDock'
 import { ScrollToTop } from '@/components/layout/ScrollToTop'
 import { SiteFooter } from '@/components/layout/SiteFooter'
@@ -9,6 +10,7 @@ import { GrowthPage } from '@/pages/GrowthPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { HomePage } from '@/pages/HomePage'
 import { JournalPage } from '@/pages/JournalPage'
+import { MemoryPage } from '@/pages/MemoryPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 export default function App() {
@@ -27,15 +29,16 @@ export default function App() {
               <Route path='/journal' element={<JournalPage />} />
               <Route path='/history' element={<HistoryPage />} />
               <Route path='/growth' element={<GrowthPage />} />
+              <Route path='/memories' element={<MemoryPage />} />
               <Route path='*' element={<NotFoundPage />} />
             </Routes>
           </main>
           <SiteFooter />
           <MobileDock />
+          <LevelUpOverlay />
           <StorageNotice />
         </div>
       </SoulpetProvider>
     </BrowserRouter>
   )
 }
-

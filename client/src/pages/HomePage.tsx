@@ -28,12 +28,14 @@ import {
 
 export function HomePage() {
   usePageTitle()
-  const { todayMood, growth, entries } = useSoulpet()
+  const { todayMood, growth, entries, pet } = useSoulpet()
   const moodDefinition = getMoodDefinition(todayMood)
-  const petMood = todayMood ?? PET_DEFAULT_MOOD
-  const caption = moodDefinition?.caption ?? PET_NO_MOOD_CAPTION
+  // 棉花糖的行为与情绪光由最近一次 AI 情绪解读驱动；没有解读时回到手动心情的默认状态。
+  const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
+  const petTone = MOOD_BY_ID[petMood]
+  const caption = pet?.message ?? moodDefinition?.caption ?? PET_NO_MOOD_CAPTION
   const latestEntry = entries[0] ?? null
-  const toneDefinition = MOOD_BY_ID[petMood]
+  const tideTone = moodDefinition ?? MOOD_BY_ID[PET_DEFAULT_MOOD]
 
   return (
     <PageTransition className='home-page'>
@@ -96,21 +98,27 @@ export function HomePage() {
 
           <div
             className='hero-pet'
-            style={moodCssVars(moodDefinition ?? toneDefinition)}
+            style={moodCssVars(petTone)}
+            data-action={pet?.action ?? undefined}
           >
             <CompanionPortrait
               className='hero-pet__portrait'
               mood={petMood}
               level={growth.level}
+              action={pet?.action ?? null}
             />
             <div className='hero-pet__copy'>
               <p className='hero-pet__name'>
                 <strong>棉花糖</strong>
                 <span>云鲸信使</span>
-                <i className='hero-pet__live'>
-                  <b aria-hidden='true' />
-                  在月潮上空
-                </i>
+                {pet ? (
+                  <i className='hero-pet__doing'>{pet.action}</i>
+                ) : (
+                  <i className='hero-pet__live'>
+                    <b aria-hidden='true' />
+                    在月潮上空
+                  </i>
+                )}
               </p>
               <p className='hero-pet__whisper' aria-live='polite'>
                 “{caption}”
@@ -149,7 +157,7 @@ export function HomePage() {
       <section
         className='home-tide'
         aria-labelledby='home-tide-title'
-        style={moodCssVars(moodDefinition ?? toneDefinition)}
+        style={moodCssVars(tideTone)}
       >
         <div className='home-tide__beam' aria-hidden='true' />
         <div className='shell-container'>

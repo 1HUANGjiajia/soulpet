@@ -1,3 +1,15 @@
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Anchor,
+  ArrowUpRight,
+  Eye,
+  Lock,
+  MailOpen,
+  PenLine,
+  Sparkles,
+  Star,
+} from 'lucide-react'
 import { useSoulpet } from '@/app/useSoulpet'
 import { CompanionRail } from '@/components/companion/CompanionRail'
 import { TideWeek } from '@/components/growth/TideWeek'
@@ -5,12 +17,36 @@ import { PageIntro } from '@/components/layout/PageIntro'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { DisplayText } from '@/components/ui/display-text'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { formatEntryDate } from '@/lib/date'
+import {
+  buildCompanionUnlocks,
+  buildSharedMilestones,
+  countInteractions,
+} from '@/lib/experiences'
+import type { MilestoneIcon } from '@/lib/experiences'
 import { GROWTH_STAGES } from '@/lib/growth'
+
+function MilestoneGlyph({ icon }: { icon: MilestoneIcon }) {
+  if (icon === 'letter') return <PenLine aria-hidden='true' />
+  if (icon === 'reading') return <Eye aria-hidden='true' />
+  if (icon === 'memory') return <Anchor aria-hidden='true' />
+  if (icon === 'echo') return <MailOpen aria-hidden='true' />
+  return <Star aria-hidden='true' />
+}
 
 export function GrowthPage() {
   usePageTitle('成长')
-  const { growth } = useSoulpet()
+  const { growth, entries, echoes, analyses, memories } = useSoulpet()
   const currentLevel = Math.min(Math.max(growth.level, 1), GROWTH_STAGES.length)
+
+  const interactions = countInteractions({ entries, echoes, memories })
+  const milestones = useMemo(
+    () => buildSharedMilestones({ entries, echoes, analyses, memories }),
+    [entries, echoes, analyses, memories],
+  )
+  const unlocks = useMemo(() => buildCompanionUnlocks(interactions), [interactions])
+  const latestMemory = memories[0] ?? null
+  const achievedCount = milestones.filter((item) => item.achieved).length
 
   return (
     <PageTransition className='page page--growth'>
@@ -124,7 +160,7 @@ export function GrowthPage() {
                 </ol>
               </section>
 
-              <dl className='growth-stats'>
+              <dl className='growth-stats growth-stats--four'>
                 <div>
                   <dt>收好的信</dt>
                   <dd>
@@ -146,7 +182,98 @@ export function GrowthPage() {
                     <small> 天</small>
                   </dd>
                 </div>
+                <div>
+                  <dt>被记住的事</dt>
+                  <dd>
+                    {memories.length}
+                    <small> 件</small>
+                  </dd>
+                </div>
               </dl>
+
+              <section className='growth-milestones' aria-labelledby='growth-milestones-title'>
+                <div className='growth-section-head'>
+                  <p className='kicker'>
+                    共同经历 <em>what we kept</em>
+                  </p>
+                  <h2 id='growth-milestones-title'>
+                    <DisplayText text='被一起记住的小事' />
+                  </h2>
+                  <p className='growth-section-lead'>
+                    已经点亮了 {achievedCount} 个坐标。它们只是发生过的记录，不是必须完成的任务。
+                  </p>
+                </div>
+
+                <ol className='milestone-list'>
+                  {milestones.map((item) => (
+                    <li
+                      key={item.id}
+                      className={`milestone${item.achieved ? ' is-achieved' : ' is-future'}`}
+                    >
+                      <span className='milestone__glyph' aria-hidden='true'>
+                        {item.achieved ? <MilestoneGlyph icon={item.icon} /> : <Lock />}
+                      </span>
+                      <span className='milestone__copy'>
+                        <strong>{item.title}</strong>
+                        <span>{item.achieved ? item.note : '还在更远的海面上，等你慢慢游过去。'}</span>
+                      </span>
+                      <span className='milestone__time'>
+                        {item.achievedAt ? formatEntryDate(item.achievedAt) : '未点亮'}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section className='growth-unlocks' aria-labelledby='growth-unlocks-title'>
+                <div className='growth-section-head'>
+                  <p className='kicker'>
+                    陪伴动作 <em>what you taught me</em>
+                  </p>
+                  <h2 id='growth-unlocks-title'>
+                    <DisplayText text='棉花糖学会的新动作' />
+                  </h2>
+                  <p className='growth-section-lead'>
+                    写下的信、收到的回信、被记住的事都算一次互动，目前一起互动了 {interactions}{' '}
+                    次。互动多的时候，它会多学会一点陪你玩的方式；停一停也不会失去什么。
+                  </p>
+                </div>
+
+                <ul className='unlock-grid'>
+                  {unlocks.map((unlock) => (
+                    <li
+                      key={unlock.id}
+                      className={`unlock-tile${unlock.unlocked ? ' is-unlocked' : ' is-locked'}`}
+                    >
+                      <span className='unlock-tile__spark' aria-hidden='true'>
+                        <Sparkles />
+                      </span>
+                      <strong>{unlock.name}</strong>
+                      <em>{unlock.en}</em>
+                      <p>{unlock.note}</p>
+                      <span className='unlock-tile__state'>
+                        {unlock.unlocked ? '已学会' : `还差 ${unlock.missing} 次互动`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <Link to='/memories' className='growth-memory-link'>
+                <span className='growth-memory-link__label'>
+                  <Anchor aria-hidden='true' />
+                  岛屿记忆收藏
+                </span>
+                <strong>
+                  {latestMemory
+                    ? latestMemory.content
+                    : '还没有漂流瓶。等棉花糖第一次读懂你，它会在这里替你收好。'}
+                </strong>
+                <span className='growth-memory-link__cta'>
+                  {memories.length > 0 ? `打开 ${memories.length} 只漂流瓶` : '去看看记忆收藏'}
+                  <ArrowUpRight aria-hidden='true' />
+                </span>
+              </Link>
 
               <section className='growth-week' aria-labelledby='growth-week-title'>
                 <div className='growth-section-head'>
@@ -167,7 +294,7 @@ export function GrowthPage() {
               </section>
 
               <p className='growth-formula'>
-                每一封信 +12 成长值，每一个有心情的日子 +4，每累计 100 成长值升一级。所有数字都只从这台设备里真实的记录推导出来。
+                每一封信 +12 成长值，每一个有心情的日子 +4，每累计 100 成长值升一级。所有数字都只从这台设备里真实的记录推导出来；中断记录不会扣除成长值，记忆与陪伴动作只增不减。
               </p>
             </div>
           </div>

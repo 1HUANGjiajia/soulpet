@@ -22,6 +22,7 @@
 | @fontsource-variable/noto-serif-sc | 5.3.2 | SIL OFL 1.1 | 中文正文、回信与信纸 |
 | @fontsource/zcool-xiaowei | 5.3.1 | SIL OFL 1.1 | 中文展示标题（站酷小薇） |
 | express | 5.3.0 | MIT | 服务端 API 与静态资源 |
+| vitest | 5.1.2 | MIT | 仅开发：客户端核心逻辑单元测试（`npm test --prefix client`） |
 | dotenv | 18.0.10 | BSD-2-Clause | 读取 `server/.env` |
 
 ## 根目录与构建工具
