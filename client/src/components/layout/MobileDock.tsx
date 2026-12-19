@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom'
-import { House, MailOpen, PenLine, Waves } from 'lucide-react'
+import { House, MailOpen, PenLine, Sparkles, Waves } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 function DockIcon({ path }: { path: string }) {
+  if (path === '/pet-space') return <Sparkles aria-hidden='true' />
   if (path === '/journal') return <PenLine aria-hidden='true' />
   if (path === '/history') return <MailOpen aria-hidden='true' />
   if (path === '/growth') return <Waves aria-hidden='true' />

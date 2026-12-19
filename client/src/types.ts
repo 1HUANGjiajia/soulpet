@@ -143,7 +143,8 @@ export interface UserMemory extends MemoryCandidate {
  * 宠物行为
  * ------------------------------------------------------------------------- */
 
-export interface PetBehavior {
+/** 与 AI 情绪解读绑定的「行为记录」，用于回看最近一次解读带来的动作与低语。 */
+export interface PetBehaviorRecord {
   action: PetAction
   mood: MoodId
   message: string
@@ -151,14 +152,107 @@ export interface PetBehavior {
   sourceEntryId?: string
 }
 
+/** 统一的宠物行为状态。首页、回信面板与宠物空间共用这一套状态。 */
+export type PetBehavior =
+  | 'idle'
+  | 'happy'
+  | 'excited'
+  | 'comfort'
+  | 'sleepy'
+  | 'playing'
+  | 'petted'
+  | 'talking'
+  | 'resting'
+
+export type PetInteractionKind = 'petting' | 'bubble' | 'rest' | 'chat' | 'diary' | 'mood'
+
+export type PetPhraseSource = PetInteractionKind | 'analysis' | 'greeting' | 'rest'
+
+export interface PetInteractionCounts {
+  petting: number
+  bubble: number
+  rest: number
+  chat: number
+  diary: number
+  mood: number
+}
+
+export interface PetDailyCounters extends PetInteractionCounts {
+  /** 本地日期 YYYY-MM-DD；跨天后计数会从 0 重新开始。 */
+  date: string
+}
+
+export interface PetInteractionRecord {
+  id: string
+  kind: PetInteractionKind
+  at: string
+  /** 这次互动带来的亲密度增量；被防刷规则的冷却拦下时为 0。 */
+  gain: number
+  /** 日记等具有来源的互动会记录来源 id，删除来源时可以一并清理。 */
+  sourceId?: string
+}
+
+export interface PetRecentEmotion {
+  entryId: string
+  primaryEmotion: EmotionLabel
+  emotionIntensity: number
+  companionshipNeed: CompanionshipNeed
+  behavior: PetBehavior
+  analyzedAt: string
+}
+
+export interface PetChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  createdAt: string
+  /** 棉花糖回复后建议采用的宠物行为，仅 assistant 消息有值。 */
+  behavior?: PetBehavior
+}
+
+/**
+ * 持久化的宠物状态（schema v1）。
+ * 临时动画本身不落盘，只保留「回到哪里」（baseBehavior / resting）与真实互动统计。
+ */
+export interface PetCompanionState {
+  schemaVersion: number
+  currentMood: MoodId
+  baseBehavior: PetBehavior
+  resting: boolean
+  restStartedAt: string | null
+  restRewardClaimed: boolean
+  energy: number
+  intimacy: number
+  growthLevel: number
+  interactions: PetInteractionCounts
+  daily: PetDailyCounters
+  history: PetInteractionRecord[]
+  recentEmotion: PetRecentEmotion | null
+  unlockedBehaviors: PetBehavior[]
+  lastPhrase: string
+  lastPhraseAt: string
+  lastPhraseSource: PetPhraseSource | null
+  lastPhraseEntryId: string | null
+  lastGreetingId: string | null
+  lastGreetedAt: string | null
+  chat: PetChatMessage[]
+  lastEnergyUpdateAt: string
+  createdAt: string
+  updatedAt: string
+}
+
 /* ---------------------------------------------------------------------------
  * 本地存储元信息（结构版本与迁移）
  * ------------------------------------------------------------------------- */
+
+export type UnlockId = 'bubbles' | 'near' | 'leap' | 'orbit' | 'bottle'
 
 export interface SoulpetMeta {
   schemaVersion: number
   /** 已经看过升级动画的最高等级，避免每次打开都重复弹层。 */
   lastSeenLevel: number
+  /** 已经播放过「第一次学会」动效的陪伴动作，避免每次打开都重播。 */
+  celebratedUnlocks: UnlockId[]
   createdAt: string
   updatedAt: string
 }

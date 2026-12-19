@@ -8,14 +8,24 @@ SoulPet（心屿）是一座只在蓝调时刻亮灯的夜光浮岛。云鲸信�
 
 在随后的 **AI 情绪理解、长期记忆与宠物行为联动** 阶段，SoulPet 从「AI 回信」往前多走了一步：DeepSeek 先读懂日记里的情绪（结构化 JSON + 服务端校验），棉花糖把值得长期记住的事收进本地的「漂流瓶」，下一次回信会自然接上之前的经历，云鲸也会根据情绪做出对应动作。视觉仍是同一套「蓝调潮汐 · 夜光浮岛」，没有推翻重做。
 
-![SoulPet 心屿 桌面端首页](docs/screenshots/desktop-home.png)
+最新一轮（2026-12-19）把首页 `/` 收束为四步「潮汐来信」：**封面 → 潮色 → 写信 → 回信**。封面继续使用原来的 `island-hero.webp`、标题与夜色，但云鲸与海面不再做呼吸、漂浮、跟随或点击动画；主按钮仍是「进入潮汐」，旁边新增小号、半透明的「往日来信」「数据看板」入口；四步由 `HomePage` 内的单一状态切换，回信由 `client/src/lib/tideReply.ts` 在本地生成，**不请求 `/api`、不调用 AI、不读写数据库**。原有 `/journal`、`/history`、`/growth`、`/pet-space`、`/memories` 路由与 DeepSeek 代理保持可用，可直接访问。
+
+同日新增的「往日来信」从现有 `soulpet-diaries` 读取已保存的信（含 `/journal` 写过的旧信），按时间倒序展示；首页四步里点「收好这封信」时会用现有存储函数追加同结构记录，并把同一封假回信存进独立键 `soulpet-tide-replies`。往日来信按信件 id 对应读取这份假回信或旧有的 `soulpet-echoes`，都没有时如实显示「这封信当时没有留下回信」；每封信可展开 / 收起回信，也可经确认后删除（沿用现有 `deleteEntry` 清理规则）。不改四步切换、假回信显示、宠物与成长逻辑。
+
+同日封面还加入了「数据看板」入口：只读 `soulpet-diaries`，按本地日期统计最近 7 天（含今天）的信件总数、有记录的天数、五种潮色次数与每日信件柱状图；缺少情绪字段归入「未落笔 / 未记录」，最近 7 天为空时显示「这一周还没有记录，慢慢来，岛一直都在。」。不新增存储键，不接 API / AI / 数据库。
+
+![SoulPet 心屿 · 数据看板入口封面](docs/screenshots/tide-dashboard-cover.png)
 
 <p align="center">
-  <img src="docs/screenshots/mobile-home.png" width="300" alt="SoulPet 心屿 移动端首页" />
+  <img src="docs/screenshots/tide-dashboard-mobile-cover.png" width="300" alt="SoulPet 心屿 · 数据看板移动端封面" />
 </p>
 
-> 截图使用本地测试数据；回信示例来自本地验证时的真实 DeepSeek 调用。
-> 完整页面：[首页全页](docs/screenshots/desktop-full.jpg) · [日记首页](docs/screenshots/desktop-journal.png) · [历史](docs/screenshots/desktop-history.png) · [成长](docs/screenshots/desktop-growth.png) · [移动端首页](docs/screenshots/mobile-home.png) · [移动端日记](docs/screenshots/mobile-journal.png) · [移动端历史](docs/screenshots/mobile-history.png) · [移动端成长](docs/screenshots/mobile-growth.png)。
+> 数据看板截图：[数据看板](docs/screenshots/tide-dashboard-desktop.png) · [空状态](docs/screenshots/tide-dashboard-empty.png) · [封面三入口](docs/screenshots/tide-dashboard-cover.png) · [移动端封面](docs/screenshots/tide-dashboard-mobile-cover.png) · [移动端看板](docs/screenshots/tide-dashboard-mobile.png)。
+> 往日来信截图（数据看板入口出现前；回信和删除交互保持不变）：[封面双入口](docs/screenshots/tide-archive-cover.png) · [回信展开](docs/screenshots/tide-archive-replies.png) · [旧 AI 回信](docs/screenshots/tide-archive-old-reply.png) · [无回信提示](docs/screenshots/tide-archive-no-reply.png) · [删除确认](docs/screenshots/tide-archive-delete-confirm.png) · [空状态](docs/screenshots/tide-archive-empty.png) · [移动端封面](docs/screenshots/tide-archive-mobile-cover.png) · [移动端回信](docs/screenshots/tide-archive-mobile-replies.png)。
+> 往日来信（加入回信 / 删除之前的版本）：[首页写下的信](docs/screenshots/tide-archive-desktop.png) · [含旧信与无情绪标签](docs/screenshots/tide-archive-legacy.png) · [移动端往日来信](docs/screenshots/tide-archive-mobile.png)。
+> 四步流程截图（往日来信入口出现前的版本）：[封面](docs/screenshots/tide-flow-cover.png) · [情绪选择](docs/screenshots/tide-flow-mood.png) · [写信](docs/screenshots/tide-flow-letter.png) · [回信](docs/screenshots/tide-flow-reply.png) · [移动端封面](docs/screenshots/tide-flow-mobile-cover.png) · [移动端回信](docs/screenshots/tide-flow-mobile-reply.png)。
+> 上一版首页与其它页面：[上一版首页全页](docs/screenshots/desktop-full.jpg) · [上一版首页首屏](docs/screenshots/desktop-home.png) · [日记首页](docs/screenshots/desktop-journal.png) · [历史](docs/screenshots/desktop-history.png) · [成长](docs/screenshots/desktop-growth.png) · [移动端首页](docs/screenshots/mobile-home.png) · [移动端日记](docs/screenshots/mobile-journal.png) · [移动端历史](docs/screenshots/mobile-history.png) · [移动端成长](docs/screenshots/mobile-growth.png)。
+> 旧截图使用当时本地的测试数据，回信示例来自本地验证时的真实 DeepSeek 调用；新流程回信为本机静态示例。
 > 细节与交互：[今日潮汐](docs/screenshots/desktop-mood.png) · [信纸与回信](docs/screenshots/desktop-reply.png) · [日记页编辑区](docs/screenshots/desktop-journal-editor.png) · [成长数据](docs/screenshots/desktop-growth-stats.png) · [历史手记详情](docs/screenshots/desktop-history-detail.png) · [停一停 · 呼吸练习](docs/screenshots/desktop-breathing.png)。
 > AI 情绪理解阶段新增：[情绪解读与带记忆的回信](docs/screenshots/desktop-reply-memory.jpg) · [岛屿记忆收藏](docs/screenshots/desktop-memories.jpg) · [移动端记忆收藏](docs/screenshots/mobile-memories.jpg) · [成长页 · 共同经历与陪伴动作](docs/screenshots/desktop-growth-full.jpg) · [升级动画](docs/screenshots/desktop-levelup.jpg) · [删除日记前联动确认](docs/screenshots/desktop-history-delete.jpg) · [情绪分析失败与重试](docs/screenshots/desktop-analysis-retry.jpg)。
 
@@ -28,23 +38,26 @@ SoulPet（心屿）是一座只在蓝调时刻亮灯的夜光浮岛。云鲸信�
 | 版式 | 整幅色场、细线分栏、编辑式引题；重要面板只在斜对角做大圆角（「潮汐切角」），不做后台卡片与指标卡堆叠 |
 | 场景 | 月潮浮岛满幅主场景，桌面作为英雄背景、移动端收为独立场景窗；云鲸肖像贯穿回信、同行者护照、404 与子页暗纹 |
 | 宠物 | 云鲸「棉花糖」：闭眼、珍珠白身体、海玻璃半透明鳍；心情决定光晕与低语，成长等级点亮脊背 1–5 颗星 |
-| 动效 | 场景 30s 呼吸、光晕 7s 明暗、星点交错闪烁、潮位管 0.75s 涨落、页面淡入与对话框缩放；全面尊重 `prefers-reduced-motion` |
+| 动效 | 首页封面保持静止；内页与既有子页面保留场景 30s 呼吸、光晕明暗、星点交错闪烁、潮位管 0.75s 涨落、页面淡入与对话框缩放；全面尊重 `prefers-reduced-motion` |
 
 完整的 token、版式线框、两遍法自检、字形修正与两张定制插画的英文提示词见 **[docs/design-system.md](docs/design-system.md)**。
 
 ## 页面
 
-### 首页 `/`
+### 首页 `/`：四步「潮汐来信」
 
-- **蓝调时刻英雄**：满幅浮岛与云鲸场景，主标题「把今天的心事，轻轻放进潮汐。」；主按钮「写下今天」直达信纸，次按钮「听棉花糖回信」直达回信面板；底部玻璃状态条展示棉花糖的名字、在线状态、随心情变化的低语、等级、阶段与成长值进度。
-- **今日潮汐**：五支潮位管对应开心 / 平静 / 疲惫 / 低落 / 烦躁；点选后水位升起，左侧大字、英文、情绪台词、章节环境光与全站潮色同步变化，并立即写入本地。
-- **信纸与回信**：左侧横线信纸可直接编辑、自动保存草稿、显示字数与快捷保存提示；点「收好这封信」后右侧立刻读取最新一篇。点「请棉花糖回信」会依次完成 **读懂情绪 → 收藏记忆 → 生成回信**：情绪解读直接长在回信面板里（主要情绪、强度潮位、情绪原因、需要的陪伴、棉花糖的动作、记忆收藏情况与「重新读懂这封信」）；回信失败不会覆盖旧回信，「重新生成回信」也不会重复保存日记。空邮袋、加载中、未配置、离线、失败与已缓存回信各有独立状态。
-- **一起游过的海域**：等级、阶段、当前成长值进度条、收好的信 / 有心情的日子 / 连续记录三个真实数字，以及最近七天潮汐；首页的云鲸状态条会显示由情绪解读驱动的行为（如「温柔回应」「开心游动」）与对应动画。
-- **收束与页脚**：诗意收束「岛不催你靠岸。」与全站导航、数据边界说明、页脚「岛屿记忆收藏」入口。
+- **封面**：继续使用 `public/art/island-hero.webp`，浮岛、月亮、云鲸、标题「把今天的心事，轻轻放进潮汐。」与原有夜色全部保留；封面里的鲸鱼与海面不做任何呼吸、漂浮、跟随或点击动画，也移除了原来的云鲸状态条；主按钮仍是「进入潮汐」，旁边新增小号、半透明的「往日来信」「数据看板」两枚入口（窄屏时主按钮保持完整一行，两枚小入口并排换行）。桌面为满幅场景，移动端保留场景窗。
+- **情绪选择**：沿用原「今日潮汐」的潮位管、左侧读字与渐变夜海；五个潮色选项（开心 / 平静 / 疲惫 / 低落 / 烦躁）选中后水位升起、左侧字词与台词更新、环境光随潮色微亮；主按钮从静止玻璃态变成月光金，文字变为「下一步 · 写下心事」。
+- **写信**：顶部保留「把心事写下来，潮水会替你回信。」，信纸沿用 `.diary-composer` 的纸面、横线与泪滴印章；输入框聚焦时背景海面、月晕与反射变柔，失焦后恢复；支持字数、`Ctrl/⌘ + Enter`、空内容禁用与按钮水波。底部保留「上一步 · 换一种潮色」。点「收好这封信」时先生成原有假回信，再用现有 `createEntryId` / `appendDiaryEntry` 把内容、选中的潮色与此刻的 ISO 时间追加到 `soulpet-diaries`，并把同一封假回信和 `createdAt` 存入独立键 `soulpet-tide-replies`；不走 `saveDiary` 的宠物 / 成长联动，也不改变回信文案和回信页显示。
+- **回信**：静态白鲸、深色回信卡片、星光与海面；先显示「潮水正在把回信送上来」，约 1.1 秒后回信段落逐段淡入。下方提供「再写一封」与「返回封面」。回信不展示 AI 标识，因为它来自本地静态模板。
+- **往日来信**：封面按钮打开一个独立的 `archiveOpen` 全屏淡入页（`role="dialog"`），不新增路由，也不改动四步 `step` 切换。标题「往日来信」，读取 `soulpet-diaries` 并按时间倒序显示每封信的完整本地日期时间与内容；有潮色时显示 `.diary-stamp`，`mood` 为空则不加标签。无信时显示「这里还没有信，以后写下的心事会留在这里。」；右上角「返回封面」、`Esc`、键盘焦点陷阱、背景滚动锁定与关闭后的焦点归位都只属于这个新页面。全屏页复用 `.tide-sky` 的星空、月晕与海面。
+- **往日来信 · 回信与删除**：每封信底部有「查看回信 / 收起回信」与「删除这封信」两个小按钮。回信按信件 `id` 对应：先读新键 `soulpet-tide-replies` 里保存的首页假回信，再读旧 `soulpet-echoes` 里 `/journal` 留下的 AI 回信，两边都没有时只显示「这封信当时没有留下回信」，不会编造。删除复用现有 `Dialog` 确认（两句提示语「确定要删掉这封信吗？」「删除之后就找不回来了。」），取消、`Esc` 或关闭弹窗不改数据；确认后调用现有 `deleteEntry`（清理该信的回信、情绪解读、来源记忆与相关宠物关联），再按 id 清掉新键里的假回信，列表立即刷新，其他信件不受影响。
+- **数据看板**：封面「数据看板」入口打开独立全屏页（独立 `dashboardOpen`，复用往日来信壳层与返回按钮视觉，不新增路由，不改 `archiveOpen` 与四步切换）。只读 `soulpet-diaries`：以本地日期取「今天 + 前 6 天」共 7 个自然日，顶部显示「本周信件总数」「有记录的天数」，下面显示开心 / 平静 / 疲惫 / 低落 / 烦躁五种潮色次数与最近 7 天纯 HTML + CSS 柱状图；没有信的日期显示 0，`mood` 缺失或不合法归入「未落笔 / 未记录」，日期为空或无法解析的旧信跳过，不报错也不编造进某一天。7 天总数为 0 时主体只显示「这一周还没有记录，慢慢来，岛一直都在。」；每次打开重新读取 localStorage，所以在往日来信删除信件后会同步。背景为静态夜海与静态星点，不加柱状图动画、鼠标星光跟随或新依赖，也不请求 `/api` / AI / 数据库。
+- **流程与边界**：`HomePage.tsx` 用 `step` 状态切换四页，不新增路由；`/` 不渲染站点头尾与移动端 Dock。页面只做淡入淡出，内页内容上浮，背景星光随鼠标轻微聚光，全部尊重 `prefers-reduced-motion`。`/` 不发起 `/api` 请求、不调用 AI、不写数据库；原有首页分区样式仍保留在样式文件中，继续服务独立子页面。
 
 ### 日记 `/journal`
 
-独立的写信页：左侧信纸额外提供五枚情绪印章（适合直接来写日记的人），右侧为同样的回信面板、情绪解读与记忆状态；草稿与首页共用，跨页不丢。
+独立的写信页：左侧信纸提供五枚情绪印章与自动草稿（沿用原来的 `soulpet-diary-draft` 键，跨页不丢），右侧为回信面板、情绪解读与记忆状态；这里的 AI 回信仍走 `/api` + DeepSeek，与首页的四步静态流程互不影响。
 
 ### 历史 `/history`
 
@@ -74,7 +87,7 @@ SoulPet（心屿）是一座只在蓝调时刻亮灯的夜光浮岛。云鲸信�
   → POST /api/memory/extract      提取 0–5 条候选记忆 → 客户端去重 / 合并进本地漂流瓶
   → 客户端本地检索相关旧记忆（最多 5 条，排除本篇同源记忆）
   → POST /api/companion/reply     注入当前日记 + 心情 + 情绪解读 + 相关记忆 → 真实回信
-  → 宠物行为（action / mood / message）持久化并驱动首页、回信面板与同行者护照的云鲸动作
+  → 宠物行为（action / mood / message）持久化并驱动小岛、回信面板与同行者护照的云鲸动作
 ```
 
 - **情绪解读**：`primaryEmotion`、`secondaryEmotions`（≤3）、`emotionIntensity`（1–5）、`emotionReason`、`companionshipNeed`、`suggestedAction`、`responseStyle` 全部先定义有限枚举；模型返回的代码块围栏、前后解释、别名、越界强度、非法枚举都会被规范化或回退到合法默认值，无法修复的结构返回 502 `AI_INVALID_ANALYSIS`，前端显示可重试错误且绝不伪造成功。动作与主要情绪保持一致（例如「开心 / 满足」不会被落到沉重动作，「平静 + 次要开心」的松了一口气会回到轻快动作）。
@@ -155,6 +168,51 @@ npm start
 - Key 只在 `server/.env` 中，由 Express 代理携带；前端构建产物不含 Key。
 - 手记、心情、草稿、回信、情绪解读、记忆与宠物状态全部在当前浏览器 `localStorage`；没有登录、云同步或跨设备同步。
 - SoulPet 不是医疗服务，不能替代专业心理咨询；AI 生成内容仅供参考。如处于危机中，请立即联系当地紧急服务或可信任的人。
+
+## 验证记录（2026-12-19 · 数据看板）
+
+- 修改前备份：工作区 `backups/soulpet-before-dashboard-20261219-203742`（源码，不含 `node_modules` / `dist` / `.git` / `server/.env`）。
+- `npm run lint`：通过；`npm test`：客户端 **37/37** 通过（新增 5 项数据看板测试：固定 7 天窗口与空数据、按本地日期归组并忽略窗外 / 无效日期、缺失或非法情绪归入未记录、从 `soulpet-diaries` 读取并兼容缺字段旧信、损坏存储返回读取错误）；`npm run build`：通过。
+- **浏览器回归**（Playwright + 本机 Edge，1440×900 / 390×844 / 320×568）：
+  - 空数据：从封面打开看板、返回封面、`Esc` 关闭都正常，焦点回到「数据看板」入口；顶部两个数字为 0，主体显示「这一周还没有记录，慢慢来，岛一直都在。」，不绘制空柱状图。
+  - 统计：测试数据最近 7 天共 4 封、跨 3 天，五种潮色为开心 1 / 平静 1 / 疲惫 0 / 低落 0 / 烦躁 0，缺失或非法情绪 2 封归入「未落笔 / 未记录」；窗外日期、未来日期和无法解析日期的旧信不计入；7 天日期、星期、每日封数 1/0/0/0/0/1/2 与柱高 50%/50%/100% 均和实际数据对应，今天高亮。
+  - 删除与刷新：在往日来信删除那封缺少情绪字段的信后，重新打开看板变为总数 3、有记录 2 天、未记录 1 封，另一封今天的信仍在；刷新后数据保持一致。
+  - 封面与边界：封面入口顺序为「进入潮汐 / 往日来信 / 数据看板」，鲸鱼图与素材 hash 未变，`animation-name: none`、`getAnimations().length === 0`；390 / 320 宽度下主按钮单独一行、两枚小入口并排，看板和封面均无横向溢出；看板没有启用鼠标星光跟随或图表动画，也没有 `/api` 请求和控制台错误。
+  - 原有功能：往日来信桌面、移动端回归脚本再次通过（查看 / 收起回信、旧 AI 回信、无回信提示、删除确认与取消 / `Esc`、刷新持久化、进入潮汐）；封面和原有接口状态正常。
+
+## 验证记录（2026-12-19 · 往日来信回信与删除）
+
+- 修改前备份：工作区 `backups/soulpet-before-archive-replies-20261219-184120`（源码，不含 `node_modules` / `dist` / `.git` / `server/.env`）。
+- `npm run lint`：通过；`npm test`：客户端 **32/32** 通过（往日来信 9 项，其中新增 3 项：收好信时假回信写入独立新键且不写 `soulpet-echoes`、旧 AI 回信 / 新假回信 / 无回信按 id 对应、删除假回信只清理对应 id）；`npm run build`：通过。
+- **浏览器回归**（Playwright + 本机 Edge，1440×900 / 390×844 / 320×568）：
+  - 通过原有四步连续收好两封不同潮色的信：假回信页显示不变，`soulpet-diaries` 增加 2 条，`soulpet-tide-replies` 保存的回信文本与回信页各段逐字一致（此时 `soulpet-echoes` 仍为 null）。
+  - 往日来信按日期倒序展示这 2 封；逐封展开 / 收起时回信只对应本信，按钮在「查看回信 / 收起回信」切换，`aria-expanded` 同步；刷新后内容和回信仍在。
+  - 混入旧信：有旧 AI 回信的信只显示它自己的旧回信；上一版首页保存但未存回信的信、`mood: null` 且无回信的信都显示「这封信当时没有留下回信」，不补造；顺序、日期时间与潮色标签正确。
+  - 删除确认弹窗文案完整；点「取消」与按 `Esc` 都只关闭确认弹窗，往日来信仍开着，`soulpet-diaries` / `soulpet-tide-replies` / `soulpet-echoes` 原始字符串完全不变，焦点回到原「删除这封信」按钮。
+  - 确认删除一封新信：只从 `soulpet-diaries` 和 `soulpet-tide-replies` 消失，另一封新信及其回信保留，原本展开的另一封信仍展开，焦点回到往日来信标题。确认删除一封带旧 AI 回信的信：`soulpet-echoes` 中对应回信也被清理，其余信件保留；刷新后只剩预期的 3 封。
+  - 全程无控制台错误、无 `/api` 请求；封面仍是「进入潮汐」「往日来信」两个按钮，封面图 `getAnimations().length === 0`、`animation-name: none`；「进入潮汐」与返回封面正常；390 / 320 宽度下回信展开区与删除确认弹窗无横向溢出。
+
+## 验证记录（2026-12-19 · 往日来信阶段）
+
+- 修改前备份：工作区 `backups/soulpet-before-archive-20261219-181853`（源码，不含 `node_modules` / `dist` / `.git` / `server/.env`）。
+- `npm run lint`：通过；`npm test`：客户端 **29/29** 通过（新增 6 项往日来信测试：空库、写入与倒序读回、保留已有旧信与额外字段、拒绝空内容与超长内容、稳定排序、本地日期时间格式）；`npm run build`：通过。
+- **浏览器回归**（Playwright + 本机 Edge，1440×900 / 390×844 / 320×568）：
+  - 空库：打开「往日来信」显示标题与指定空状态文案；顶部「返回封面」按钮与 `Esc` 都能关闭，关闭后焦点回到封面「往日来信」按钮，页面滚动恢复。
+  - 写入：通过原有四步连续收好两封不同潮色的信，假回信正常；`localStorage['soulpet-diaries']` 新增 2 条，写到 `soulpet-diaries` 的旧信与额外字段原样保留。
+  - 展示：往日来信按日期倒序显示新信、日期时间与潮色；旧信 `mood: null` 不显示标签；刷新后仍能读取；混入旧信后四封顺序正确，换行保留。
+  - 封面：`进入潮汐` 与 `往日来信` 并排，原有主按钮位置与样式保留；封面图 `getAnimations().length === 0`、`animation-name: none`，没有云鲸状态条。320px 下两个按钮、往日来信页均无横向溢出。
+  - 全程无控制台错误、无 `/api` 请求；`Esc`、`Tab` 焦点陷阱与焦点归还正常。
+
+## 验证记录（2026-12-19 · 首页四步潮汐流程阶段）
+
+- `npm run lint`：通过（ESLint；含新流程，并顺带修复 4 个原有文件里的 7 个 lint 报错）。
+- `npm test`：客户端 **23/23** 通过（原 18 项 + 新增 5 项本地假回信测试：五种潮色、稳定输出、关键词线索、危机求助与空内容）。
+- `npm run build`：通过（`tsc -b` + Vite 生产构建）。
+- **浏览器流程回归**（Playwright + 本机 Edge，脚本在仓库外 `.qa/`）：在 1440×900、1366×768、390×844、320×568 下完整走通「封面 → 进入潮汐 → 选潮色 → 下一步 → 写信 → 收好这封信 → 回信 → 再写一封 / 返回封面」；无横向溢出、无控制台错误、无 `/api` 请求。
+  - 封面 DOM 中只有一个 `button`（进入潮汐），不渲染 `SiteHeader` / `SiteFooter` / `MobileDock` / 旧云鲸状态条；桌面与移动端封面图的 `animation-name` 均为 `none`。
+  - 情绪选择后 `aria-pressed`、读字与背景环境光同步更新；写信页聚焦时 `.tide-sky__sea` 透明度与亮度下降，失焦恢复；按钮 `pointerdown` 产生 `.tide-button__ripple`。
+  - 回信页先显示等待态，再让回信段落逐段淡入；`prefers-reduced-motion` 下等待与上浮延迟归零，键盘 `Tab / Enter / Ctrl+Enter` 流程可用。
+- **旧路由回归**：`/journal`、`/pet-space`、`/growth`、`/history`、`/memories` 与 404 仍带原站点头尾、页面标题与主标题正常渲染；首页路由已隐藏站点头尾和移动端 Dock。
 
 ## 验证记录（2026-12-18）
 

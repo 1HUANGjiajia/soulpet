@@ -9,13 +9,16 @@ import {
   getMoodDefinition,
   moodCssVars,
 } from '@/lib/moods'
+import { PET_STATE_META } from '@/lib/petBehavior'
 
 export function CompanionRail() {
-  const { todayMood, growth, pet } = useSoulpet()
+  const { todayMood, growth, pet, petState, petBehavior, unlockedActions, freshUnlocks } =
+    useSoulpet()
   const mood = getMoodDefinition(todayMood)
-  const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
-  const caption = pet?.message ?? mood?.caption ?? PET_NO_MOOD_CAPTION
+  const petMood = petState.currentMood ?? pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
+  const caption = petState.lastPhrase || pet?.message || mood?.caption || PET_NO_MOOD_CAPTION
   const toneDefinition = MOOD_BY_ID[petMood]
+  const behaviorLabel = PET_STATE_META[petBehavior.behavior].label
 
   return (
     <aside
@@ -29,7 +32,10 @@ export function CompanionRail() {
           mood={petMood}
           level={growth.level}
           theme='dusk'
+          behavior={petBehavior.behavior}
           action={pet?.action ?? null}
+          unlocked={unlockedActions}
+          fresh={freshUnlocks}
         />
         <span className='companion-rail__shade' aria-hidden='true' />
       </div>
@@ -42,7 +48,7 @@ export function CompanionRail() {
           <h2>棉花糖</h2>
           <span className='companion-rail__status'>
             <i aria-hidden='true' />
-            {pet ? `正在${pet.action}` : '在月潮上空'}
+            正在{behaviorLabel}
           </span>
         </div>
         <p className='companion-rail__role'>云鲸信使 · 脊背上有会亮的星座</p>

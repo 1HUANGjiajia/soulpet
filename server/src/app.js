@@ -6,6 +6,8 @@ import { requestChatCompletion } from './deepseek.js'
 import {
   ALLOWED_MOODS,
   extractJsonObject,
+  normalizeChatHistory,
+  normalizeChatResult,
   normalizeEmotionAnalysis,
   normalizeMemoryContext,
   parseMemoryCandidates,
@@ -13,6 +15,7 @@ import {
 import { buildAnalysisMessages } from './prompts/analysis.js'
 import { buildCompanionMessages } from './prompts/reply.js'
 import { buildMemoryMessages } from './prompts/memory.js'
+import { buildChatMessages } from './prompts/chat.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_CLIENT_DIST = path.resolve(__dirname, '../../client/dist')
@@ -60,6 +63,7 @@ export function createApp(options = {}) {
     baseUrl = 'https://api.deepseek.com',
     model = 'deepseek-flash',
     maxDiaryChars = 4000,
+    maxChatChars = 300,
     rateLimitMax = 20,
     rateLimitWindowMs = 10 * 60 * 1000,
     clientDist = DEFAULT_CLIENT_DIST,
@@ -132,6 +136,30 @@ export function createApp(options = {}) {
     }
 
     return { content: content.trim(), mood }
+  }
+
+  /** 校验宠物聊天消息；失败时直接写入错误响应并返回 null。 */
+  function readChatInput(body, res) {
+    const { message, mood } = body ?? {}
+
+    if (typeof message !== 'string' || !message.trim()) {
+      res.status(400).json(errorBody('INVALID_MESSAGE', '先对它说一句话吧，它正在听。'))
+      return null
+    }
+
+    if (message.trim().length > maxChatChars) {
+      res.status(413).json(
+        errorBody('MESSAGE_TOO_LONG', `这句话有点长，请控制在 ${maxChatChars} 字以内。`),
+      )
+      return null
+    }
+
+    if (mood != null && (typeof mood !== 'string' || !ALLOWED_MOODS.includes(mood))) {
+      res.status(400).json(errorBody('INVALID_MOOD', '心情选项似乎不太对。'))
+      return null
+    }
+
+    return { message: message.trim(), mood }
   }
 
   function chat(messages, { temperature, maxTokens }) {
@@ -253,6 +281,43 @@ export function createApp(options = {}) {
     res.setHeader('Cache-Control', 'no-store')
     res.json({
       reply: result.content,
+      model: result.model,
+      generatedAt: new Date().toISOString(),
+    })
+  })
+
+  // 宠物空间聊天：只带当前消息、最近的对话与本机检索出的相关记忆，不持久化在服务端。
+  app.post('/api/companion/chat', aiLimiter, async (req, res) => {
+    if (!cleanApiKey) return sendNotConfigured(res)
+
+    const input = readChatInput(req.body, res)
+    if (!input) return
+
+    const analysis = normalizeEmotionAnalysis(req.body?.analysis) ?? undefined
+    const memories = normalizeMemoryContext(req.body?.memories)
+    const history = normalizeChatHistory(req.body?.history)
+    const messages = buildChatMessages({ ...input, analysis, memories, history })
+
+    const result = await chat(messages, { temperature: 0.8, maxTokens: 450 })
+
+    if (!result.ok) {
+      return sendChatFailure(res, result, {
+        code: 'AI_INVALID_CHAT',
+        message: '棉花糖这次没听清，请再说一次。',
+      })
+    }
+
+    const parsed = normalizeChatResult(result.content)
+    if (!parsed) {
+      return res.status(502).json(
+        errorBody('AI_INVALID_CHAT', '棉花糖这次没听清，请再说一次。'),
+      )
+    }
+
+    res.setHeader('Cache-Control', 'no-store')
+    res.json({
+      reply: parsed.reply,
+      behavior: parsed.behavior,
       model: result.model,
       generatedAt: new Date().toISOString(),
     })

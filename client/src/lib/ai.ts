@@ -1,6 +1,7 @@
-import type { EmotionAnalysis, MemoryCandidate, UserMemory } from '../types'
+import type { EmotionAnalysis, MemoryCandidate, PetBehavior, UserMemory } from '../types'
 import { parseEmotionAnalysis } from './emotion'
 import { sanitizeMemoryCandidates, toMemoryPromptContext } from './memory'
+import { isPetBehavior } from './petBehavior'
 
 export type AiResult<T> =
   | { ok: true; data: T }
@@ -165,6 +166,68 @@ export interface ReplyResultData {
   reply: string
   model: string
   generatedAt: string
+}
+
+export interface PetChatResultData {
+  reply: string
+  behavior: PetBehavior
+  model: string
+  generatedAt: string
+}
+
+/** 宠物空间聊天：复用已有的相关记忆检索结果，服务端只返回这一轮回复与建议行为。 */
+export async function requestPetChat(input: {
+  message: string
+  mood: string | null
+  analysis?: EmotionAnalysis | null
+  memories?: readonly UserMemory[]
+  history?: readonly { role: 'user' | 'assistant'; content: string }[]
+  signal?: AbortSignal
+}): Promise<AiResult<PetChatResultData>> {
+  const result = await postJson<Record<string, unknown>>(
+    '/api/companion/chat',
+    {
+      message: input.message,
+      mood: input.mood,
+      ...(input.analysis ? { analysis: input.analysis } : {}),
+      ...(input.memories && input.memories.length > 0
+        ? { memories: toMemoryPromptContext(input.memories) }
+        : {}),
+      ...(input.history && input.history.length > 0 ? { history: input.history } : {}),
+    },
+    input.signal,
+    '棉花糖这次没有听清，请再说一次。',
+  )
+  if (!result.ok) return result
+
+  const reply = result.data?.reply
+  if (typeof reply !== 'string' || !reply.trim()) {
+    return {
+      ok: false,
+      code: 'AI_EMPTY_REPLY',
+      message: '棉花糖这次没有回应，请再说一次。',
+    }
+  }
+  if (!isPetBehavior(result.data.behavior)) {
+    return {
+      ok: false,
+      code: 'AI_INVALID_CHAT',
+      message: '棉花糖这次没听清，请再说一次。',
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      reply: reply.trim(),
+      behavior: result.data.behavior,
+      model: typeof result.data.model === 'string' ? result.data.model : '',
+      generatedAt:
+        typeof result.data.generatedAt === 'string' && result.data.generatedAt
+          ? result.data.generatedAt
+          : new Date().toISOString(),
+    },
+  }
 }
 
 export async function requestCompanionReply(input: {

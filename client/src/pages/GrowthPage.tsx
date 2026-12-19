@@ -13,18 +13,17 @@ import {
 import { useSoulpet } from '@/app/useSoulpet'
 import { CompanionRail } from '@/components/companion/CompanionRail'
 import { TideWeek } from '@/components/growth/TideWeek'
+import { MoodGlyph } from '@/components/mood/MoodGlyph'
 import { PageIntro } from '@/components/layout/PageIntro'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { DisplayText } from '@/components/ui/display-text'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatEntryDate } from '@/lib/date'
-import {
-  buildCompanionUnlocks,
-  buildSharedMilestones,
-  countInteractions,
-} from '@/lib/experiences'
+import { buildSharedMilestones } from '@/lib/experiences'
 import type { MilestoneIcon } from '@/lib/experiences'
 import { GROWTH_STAGES } from '@/lib/growth'
+import { getMoodDefinition } from '@/lib/moods'
+import { buildPetBehaviorUnlocks, PET_STATE_META } from '@/lib/petBehavior'
 
 function MilestoneGlyph({ icon }: { icon: MilestoneIcon }) {
   if (icon === 'letter') return <PenLine aria-hidden='true' />
@@ -36,15 +35,20 @@ function MilestoneGlyph({ icon }: { icon: MilestoneIcon }) {
 
 export function GrowthPage() {
   usePageTitle('成长')
-  const { growth, entries, echoes, analyses, memories } = useSoulpet()
+  const { growth, entries, echoes, analyses, memories, interactions, unlocks, petState, petBehavior } =
+    useSoulpet()
   const currentLevel = Math.min(Math.max(growth.level, 1), GROWTH_STAGES.length)
 
-  const interactions = countInteractions({ entries, echoes, memories })
   const milestones = useMemo(
     () => buildSharedMilestones({ entries, echoes, analyses, memories }),
     [entries, echoes, analyses, memories],
   )
-  const unlocks = useMemo(() => buildCompanionUnlocks(interactions), [interactions])
+  const petBehaviorUnlocks = useMemo(
+    () => buildPetBehaviorUnlocks(growth.level),
+    [growth.level],
+  )
+  const moodDefinition = getMoodDefinition(petState.currentMood)
+  const recentEmotion = petState.recentEmotion
   const latestMemory = memories[0] ?? null
   const achievedCount = milestones.filter((item) => item.achieved).length
 
@@ -191,6 +195,89 @@ export function GrowthPage() {
                 </div>
               </dl>
 
+              <section className='growth-pet' aria-labelledby='growth-pet-title'>
+                <div className='growth-section-head'>
+                  <p className='kicker'>
+                    小岛上的棉花糖 <em>on the isle</em>
+                  </p>
+                  <h2 id='growth-pet-title'>
+                    <DisplayText text='它记得你们一起做过的事' />
+                  </h2>
+                  <p className='growth-section-lead'>
+                    亲密度只从真实的摸摸、泡泡、聊天、日记和一起休息里长出来；它只增不减，不会因为断签或停一停而扣除。现在你们的亲密度是{' '}
+                    {petState.intimacy}。
+                  </p>
+                </div>
+
+                <div className='growth-pet__panel'>
+                  <dl className='growth-pet__stats'>
+                    <div>
+                      <dt>此刻心情</dt>
+                      <dd>
+                        {moodDefinition ? <MoodGlyph glyph={moodDefinition.glyph} /> : null}
+                        {petState.currentMood}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>当前行为</dt>
+                      <dd>{PET_STATE_META[petBehavior.behavior].label}</dd>
+                    </div>
+                    <div>
+                      <dt>亲密度</dt>
+                      <dd>{petState.intimacy}</dd>
+                    </div>
+                    <div>
+                      <dt>精力</dt>
+                      <dd>
+                        {Math.round(petState.energy)}
+                        <small> / 100</small>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>最近一次被读懂</dt>
+                      <dd>
+                        {recentEmotion
+                          ? `${recentEmotion.primaryEmotion} · ${recentEmotion.emotionIntensity}/5`
+                          : '还没有'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>最近的陪伴需求</dt>
+                      <dd>{recentEmotion ? recentEmotion.companionshipNeed : '——'}</dd>
+                    </div>
+                  </dl>
+
+                  <div className='growth-pet__moments'>
+                    <span>摸摸 {petState.interactions.petting} 次</span>
+                    <span>泡泡 {petState.interactions.bubble} 个</span>
+                    <span>聊天 {petState.interactions.chat} 句</span>
+                    <span>一起休息 {petState.interactions.rest} 次</span>
+                  </div>
+
+                  <Link to='/pet-space' className='btn btn--moon growth-pet__cta'>
+                    去小岛陪它待一会儿
+                    <ArrowUpRight aria-hidden='true' />
+                  </Link>
+                </div>
+
+                <div className='growth-pet__behaviors-head'>
+                  <p>行为解锁</p>
+                  <span>成长等级越高，它会多会一点陪你玩的方式；已学会的动作不会再收回。</span>
+                </div>
+                <ul className='growth-pet__behaviors'>
+                  {petBehaviorUnlocks.map((item) => (
+                    <li
+                      key={item.behavior}
+                      className={`growth-pet__behavior${item.unlocked ? ' is-unlocked' : ' is-locked'}`}
+                    >
+                      <strong>{item.label}</strong>
+                      <em>{item.en}</em>
+                      <span>{item.unlocked ? '已学会' : `成长到 Lv.${item.unlockLevel} 解锁`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
               <section className='growth-milestones' aria-labelledby='growth-milestones-title'>
                 <div className='growth-section-head'>
                   <p className='kicker'>
@@ -254,6 +341,16 @@ export function GrowthPage() {
                       <span className='unlock-tile__state'>
                         {unlock.unlocked ? '已学会' : `还差 ${unlock.missing} 次互动`}
                       </span>
+                      {unlock.unlocked ? (
+                        <Link to='/' className='unlock-tile__see'>
+                          <span>
+                            现在去首页
+                            <br />
+                            能看到它在做什么
+                          </span>
+                          <ArrowUpRight aria-hidden='true' />
+                        </Link>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

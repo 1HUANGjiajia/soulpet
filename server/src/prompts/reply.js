@@ -23,7 +23,7 @@ const CATEGORY_NAMES = {
   personal_fact: '个人事实',
 }
 
-function formatMemoryBlock(memories) {
+export function formatMemoryBlock(memories) {
   if (!memories.length) return ''
   const lines = memories.map((memory) => {
     const category = MEMORY_CATEGORIES.includes(memory.category) ? memory.category : 'personal_fact'
@@ -33,7 +33,7 @@ function formatMemoryBlock(memories) {
   return `<long_term_memory>\n${lines.join('\n')}\n</long_term_memory>\n\n`
 }
 
-function formatAnalysisBlock(analysis) {
+export function formatAnalysisBlock(analysis) {
   if (!analysis) return ''
   return `<emotion_reading>\n${JSON.stringify(analysis)}\n</emotion_reading>\n\n`
 }

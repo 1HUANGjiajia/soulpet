@@ -353,17 +353,23 @@ describe('storage compatibility, migration and deletion', () => {
     expect(oldMeta.schemaVersion).toBe(0)
     expect(oldMeta.lastSeenLevel).toBe(0)
 
-    const migrated = migrateMeta(oldMeta, 3, NOW)
+    const migrated = migrateMeta(oldMeta, 3, ['bubbles', 'near'], NOW)
     expect(migrated.changed).toBe(true)
     expect(migrated.meta).toMatchObject({
       schemaVersion: STORAGE_SCHEMA_VERSION,
       lastSeenLevel: 3,
+      // 老用户已经会用的动作直接标记为展示过，避免一打开就重播首次动效。
+      celebratedUnlocks: ['bubbles', 'near'],
       updatedAt: NOW.toISOString(),
     })
-    expect(migrateMeta(migrated.meta, 3, NOW).changed).toBe(false)
+    expect(migrateMeta(migrated.meta, 3, ['bubbles', 'near', 'leap'], NOW).changed).toBe(false)
 
     saveMeta(migrated.meta)
-    expect(loadMeta()).toMatchObject({ schemaVersion: STORAGE_SCHEMA_VERSION, lastSeenLevel: 3 })
+    expect(loadMeta()).toMatchObject({
+      schemaVersion: STORAGE_SCHEMA_VERSION,
+      lastSeenLevel: 3,
+      celebratedUnlocks: ['bubbles', 'near'],
+    })
     expect(legacy.getItem(STORAGE_KEYS.diaries)).toContain('keep')
   })
 
@@ -502,12 +508,26 @@ describe('storage compatibility, migration and deletion', () => {
 })
 
 describe('meta defaults', () => {
-  it('creates schema v2 meta with level 1', () => {
+  it('creates schema v3 meta with level 1 and no celebrated unlocks', () => {
     expect(createDefaultMeta(NOW)).toEqual({
       schemaVersion: STORAGE_SCHEMA_VERSION,
       lastSeenLevel: 1,
+      celebratedUnlocks: [],
       createdAt: NOW.toISOString(),
       updatedAt: NOW.toISOString(),
     })
+  })
+
+  it('launders celebrated unlock ids when loading meta', () => {
+    installStorage({
+      [STORAGE_KEYS.meta]: JSON.stringify({
+        schemaVersion: STORAGE_SCHEMA_VERSION,
+        lastSeenLevel: 2,
+        celebratedUnlocks: ['bubbles', 'bubbles', 'not-a-real-unlock', 42],
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+      }),
+    })
+    expect(loadMeta().celebratedUnlocks).toEqual(['bubbles'])
   })
 })

@@ -1,4 +1,4 @@
-import type { EmotionAnalysis, MoodId, PetAction, PetBehavior } from '../types'
+import type { EmotionAnalysis, MoodId, PetAction, PetBehaviorRecord } from '../types'
 import { isPetAction } from './emotion'
 
 export type PetMotion = 'swim' | 'near' | 'quiet' | 'gentle' | 'playful' | 'soothe'
@@ -68,7 +68,7 @@ export function derivePetBehavior(
   analysis: Pick<EmotionAnalysis, 'suggestedAction'>,
   sourceEntryId?: string,
   now = new Date(),
-): PetBehavior {
+): PetBehaviorRecord {
   const meta = PET_BEHAVIOR_META[analysis.suggestedAction]
   return {
     action: meta.action,
@@ -80,7 +80,7 @@ export function derivePetBehavior(
 }
 
 /** 校验本地存储或外部输入里的宠物状态，非法数据一律丢弃回退到默认状态。 */
-export function parsePetBehavior(value: unknown): PetBehavior | null {
+export function parsePetBehavior(value: unknown): PetBehaviorRecord | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const record = value as Record<string, unknown>
 

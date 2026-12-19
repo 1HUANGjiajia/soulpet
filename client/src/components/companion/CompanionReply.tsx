@@ -97,12 +97,17 @@ export function CompanionReply() {
     analyses,
     memories,
     pet,
+    petState,
+    petBehavior,
     recordEcho,
     saveAnalysis,
+    beginDiaryReaction,
     updateMemoryExtraction,
     applyMemoryExtraction,
     growth,
     todayMood,
+    unlockedActions,
+    freshUnlocks,
   } = useSoulpet()
   const { connection, model, refresh } = useCompanionConnection()
 
@@ -121,7 +126,7 @@ export function CompanionReply() {
     (moodDefinition ?? getMoodDefinition('平静'))?.selfPrompt ??
     '如果给此刻的心情一个形状，它会是什么样的？'
   const isLoading = busy !== 'none'
-  const petMood = pet?.mood ?? todayMood ?? entry?.mood ?? PET_DEFAULT_MOOD
+  const petMood = petState.currentMood ?? pet?.mood ?? todayMood ?? entry?.mood ?? PET_DEFAULT_MOOD
   const usedMemoryCount = echo?.usedMemoryIds
     ? echo.usedMemoryIds.filter((id) => memories.some((memory) => memory.id === id)).length
     : 0
@@ -218,6 +223,7 @@ export function CompanionReply() {
   /** 只读情绪 + 收记忆，不生成回信。 */
   const analyzeOnly = async () => {
     if (!entry || connection !== 'ready' || busy !== 'none') return
+    beginDiaryReaction(entry)
     const controller = startController()
     setReplyError(null)
     try {
@@ -247,6 +253,7 @@ export function CompanionReply() {
     if (!entry || connection !== 'ready' || busy !== 'none') return
 
     const target = entry
+    beginDiaryReaction(target)
     const controller = startController()
     setReplyError(null)
     setAnalysisError(null)
@@ -314,7 +321,10 @@ export function CompanionReply() {
           mood={petMood}
           level={growth.level}
           theme='dusk'
+          behavior={petBehavior.behavior}
           action={pet?.action ?? null}
+          unlocked={unlockedActions}
+          fresh={freshUnlocks}
         />
         <span className='reply-panel__shade' aria-hidden='true' />
       </div>

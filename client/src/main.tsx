@@ -12,6 +12,11 @@ import './styles/site.css'
 import './styles/home.css'
 import './styles/pages.css'
 import './styles/care.css'
+import './styles/pet.css'
+import './styles/pet-space.css'
+import './styles/tide-flow.css'
+import './styles/tide-archive.css'
+import './styles/tide-dashboard.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

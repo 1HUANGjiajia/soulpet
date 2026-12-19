@@ -5,8 +5,10 @@ import type {
   EmotionAnalysisRecord,
   MemoryExtractionState,
   MoodId,
-  PetBehavior,
+  PetBehaviorRecord,
+  PetCompanionState,
   SoulpetMeta,
+  UnlockId,
   UserMemory,
 } from '../types'
 import { toDateKey } from './date'
@@ -14,6 +16,8 @@ import { isMoodId } from './moods'
 import { clampImportance, isMemoryCategory, parseEmotionAnalysis } from './emotion'
 import { normalizeMemoryContent } from './memory'
 import { parsePetBehavior } from './pet'
+import { parsePetStateDetailed } from './petState'
+import { isUnlockId } from './experiences'
 
 export const STORAGE_KEYS = {
   diaries: 'soulpet-diaries',
@@ -23,6 +27,8 @@ export const STORAGE_KEYS = {
   analyses: 'soulpet-analyses',
   memories: 'soulpet-memories',
   pet: 'soulpet-pet',
+  /** 独立的宠物状态新键；旧 soulpet-pet 继续保留并继续写入，保证旧数据可读。 */
+  petState: 'soulpet-pet-state',
   meta: 'soulpet-meta',
 } as const
 
@@ -30,10 +36,13 @@ export const STORAGE_KEYS = {
  * 存储结构版本：
  * - 0 / 1：只有日记、心情、草稿、回信四个旧键；
  * - 2：新增情绪解读（soulpet-analyses）、长期记忆（soulpet-memories）、
- *      宠物行为（soulpet-pet）与元信息（soulpet-meta）。
+ *      宠物行为（soulpet-pet）与元信息（soulpet-meta）；
+ * - 3：元信息新增 celebratedUnlocks，记录已经播放过「第一次学会」动效的陪伴动作；
+ * - 4：新增独立宠物状态（soulpet-pet-state），保存亲密度、精力、互动记录、
+ *      最近一次情绪与已解锁动作。旧键保持原样，迁移只补新值。
  * 升级只新增键与字段，不重写旧数据，旧版本键继续原样沿用。
  */
-export const STORAGE_SCHEMA_VERSION = 2
+export const STORAGE_SCHEMA_VERSION = 4
 
 export const MAX_DIARY_CHARS = 2000
 
@@ -206,6 +215,14 @@ export function loadMoodHistory(): LoadResult<Record<string, MoodId>> {
   }
 }
 
+function backupRawValue(storage: Storage, key: string, raw: string): void {
+  try {
+    storage.setItem(`${key}.backup.${Date.now()}`, raw)
+  } catch {
+    // A failed backup should never block a new write.
+  }
+}
+
 function readObjectWithBackup(key: string): Record<string, unknown> {
   const storage = getStorage()
   if (!storage) return {}
@@ -222,11 +239,7 @@ function readObjectWithBackup(key: string): Record<string, unknown> {
     // Fall through to keep a backup of the unreadable raw value.
   }
 
-  try {
-    storage.setItem(`${key}.backup.${Date.now()}`, raw)
-  } catch {
-    // A failed backup should never block a new write.
-  }
+  backupRawValue(storage, key, raw)
   return {}
 }
 
@@ -345,12 +358,18 @@ export function saveEcho(entryId: string, echo: CompanionEcho): void {
  * ------------------------------------------------------------------------- */
 
 function defaultLegacyMeta(): SoulpetMeta {
-  return { schemaVersion: 0, lastSeenLevel: 0, createdAt: '', updatedAt: '' }
+  return { schemaVersion: 0, lastSeenLevel: 0, celebratedUnlocks: [], createdAt: '', updatedAt: '' }
 }
 
 export function createDefaultMeta(now = new Date()): SoulpetMeta {
   const stamp = now.toISOString()
-  return { schemaVersion: STORAGE_SCHEMA_VERSION, lastSeenLevel: 1, createdAt: stamp, updatedAt: stamp }
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lastSeenLevel: 1,
+    celebratedUnlocks: [],
+    createdAt: stamp,
+    updatedAt: stamp,
+  }
 }
 
 export function loadMeta(): SoulpetMeta {
@@ -368,10 +387,14 @@ export function loadMeta(): SoulpetMeta {
       typeof record.lastSeenLevel === 'number' && Number.isFinite(record.lastSeenLevel)
         ? Math.max(0, Math.floor(record.lastSeenLevel))
         : 0
+    const celebratedUnlocks = Array.isArray(record.celebratedUnlocks)
+      ? Array.from(new Set(record.celebratedUnlocks.filter(isUnlockId)))
+      : []
     const now = new Date().toISOString()
     return {
       schemaVersion: version,
       lastSeenLevel,
+      celebratedUnlocks,
       createdAt: typeof record.createdAt === 'string' ? record.createdAt : '',
       updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : now,
     }
@@ -392,11 +415,13 @@ export function saveMeta(meta: SoulpetMeta): void {
 
 /**
  * 纯函数迁移：旧数据（没有 meta 或版本较低）只补写版本号，
- * 并把 lastSeenLevel 设为当前等级，避免老用户一打开就弹出历史升级动画。
+ * 并把 lastSeenLevel 设为当前等级、把已经解锁的动作标记为「展示过」，
+ * 避免老用户一打开就弹出历史升级动画或重播早已学会的动作。
  */
 export function migrateMeta(
   meta: SoulpetMeta,
   currentLevel: number,
+  unlockedIds: readonly UnlockId[] = [],
   now = new Date(),
 ): { meta: SoulpetMeta; changed: boolean } {
   if (meta.schemaVersion >= STORAGE_SCHEMA_VERSION) {
@@ -404,10 +429,15 @@ export function migrateMeta(
   }
   const stamp = now.toISOString()
   const safeLevel = Math.max(1, Math.floor(currentLevel) || 1)
+  const validUnlocked = unlockedIds.filter(isUnlockId)
+  const shouldAlignUnlocks = meta.schemaVersion < 3
   return {
     meta: {
       schemaVersion: STORAGE_SCHEMA_VERSION,
       lastSeenLevel: Math.max(safeLevel, meta.lastSeenLevel || 0),
+      celebratedUnlocks: shouldAlignUnlocks
+        ? Array.from(new Set([...meta.celebratedUnlocks, ...validUnlocked]))
+        : meta.celebratedUnlocks,
       createdAt: meta.createdAt || stamp,
       updatedAt: stamp,
     },
@@ -559,10 +589,10 @@ export function saveMemories(memories: readonly UserMemory[]): void {
 }
 
 /* ---------------------------------------------------------------------------
- * 宠物行为
+ * 宠物行为与宠物状态
  * ------------------------------------------------------------------------- */
 
-export function loadPetBehavior(): PetBehavior | null {
+export function loadPetBehavior(): PetBehaviorRecord | null {
   const storage = getStorage()
   if (!storage) return null
   try {
@@ -574,12 +604,74 @@ export function loadPetBehavior(): PetBehavior | null {
   }
 }
 
-export function savePetBehavior(pet: PetBehavior | null): void {
+export function savePetBehavior(pet: PetBehaviorRecord | null): void {
   const storage = getStorage()
   if (!storage) throw new Error(STORAGE_UNAVAILABLE)
   try {
     if (pet === null) storage.removeItem(STORAGE_KEYS.pet)
     else storage.setItem(STORAGE_KEYS.pet, JSON.stringify(pet))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+export interface PetStateLoadResult {
+  ok: boolean
+  value: PetCompanionState | null
+  /** 读到的是旧 schema，调用方应把迁移后的状态写回。 */
+  migrated: boolean
+  error?: string
+}
+
+/**
+ * 读取新的宠物状态键。
+ * - 键不存在：value 为 null，由上层从旧数据推导初始状态；
+ * - 内容损坏：保留原始值到一个带时间戳的 backup 键，再返回错误，绝不静默清空；
+ * - 旧 schema：返回迁移后的值，migrated=true。
+ */
+export function loadPetState(now = new Date()): PetStateLoadResult {
+  const storage = getStorage()
+  if (!storage) {
+    return { ok: false, value: null, migrated: false, error: STORAGE_UNAVAILABLE }
+  }
+
+  let raw: string | null
+  try {
+    raw = storage.getItem(STORAGE_KEYS.petState)
+  } catch {
+    return { ok: false, value: null, migrated: false, error: READ_ERROR }
+  }
+  if (raw === null) return { ok: true, value: null, migrated: false }
+
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    const detailed = parsePetStateDetailed(parsed, now)
+    if (!detailed) {
+      backupRawValue(storage, STORAGE_KEYS.petState, raw)
+      return {
+        ok: false,
+        value: null,
+        migrated: false,
+        error: '本机里的宠物状态似乎损坏了。旧内容已另存备份，本次会从日记记录重新恢复。',
+      }
+    }
+    return { ok: true, value: detailed.state, migrated: detailed.migrated }
+  } catch {
+    backupRawValue(storage, STORAGE_KEYS.petState, raw)
+    return {
+      ok: false,
+      value: null,
+      migrated: false,
+      error: '本机里的宠物状态似乎损坏了。旧内容已另存备份，本次会从日记记录重新恢复。',
+    }
+  }
+}
+
+export function savePetState(state: PetCompanionState): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    storage.setItem(STORAGE_KEYS.petState, JSON.stringify(state))
   } catch (error) {
     throw new Error(storageWriteMessage(error), { cause: error })
   }
@@ -664,7 +756,7 @@ export interface PurgeEntryResult {
   echoes: Record<string, CompanionEcho>
   analyses: Record<string, EmotionAnalysisRecord>
   memories: UserMemory[]
-  pet: PetBehavior | null
+  pet: PetBehaviorRecord | null
 }
 
 /**
@@ -700,6 +792,7 @@ export function purgeEntry(entryId: string): PurgeEntryResult {
 }
 
 /** 清空全部 SoulPet 本地数据（含草稿、情绪解读、记忆、宠物状态与元信息）。 */
+// 注意：所有键都以 soulpet- 开头，所以这里会自动包含 soulpet-pet-state。
 export function clearAllLocalData(): number {
   const storage = getStorage()
   if (!storage) throw new Error(STORAGE_UNAVAILABLE)

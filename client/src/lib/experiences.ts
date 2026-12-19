@@ -1,7 +1,16 @@
-import type { CompanionEcho, DiaryEntry, EmotionAnalysisRecord, UserMemory } from '../types'
+import type { CompanionEcho, DiaryEntry, EmotionAnalysisRecord, UnlockId, UserMemory } from '../types'
+
+export type { UnlockId } from '../types'
+
+/** 陪伴动作的固定顺序与合法 id，写入存储前以此校验。 */
+export const UNLOCK_IDS: readonly UnlockId[] = ['bubbles', 'near', 'leap', 'orbit', 'bottle']
+
+export function isUnlockId(value: unknown): value is UnlockId {
+  return typeof value === 'string' && (UNLOCK_IDS as readonly string[]).includes(value)
+}
 
 export interface CompanionUnlock {
-  id: string
+  id: UnlockId
   name: string
   en: string
   note: string
