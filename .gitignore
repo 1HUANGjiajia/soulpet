@@ -27,3 +27,6 @@ coverage/
 playwright-report/
 test-results/
 
+
+# Local copyrighted song clips for mood hover music (stay local, not in the public repo)
+client/public/audio/moods/*.mp3

@@ -1,0 +1,303 @@
+/* ==========================================================================
+   Tide archive: cover entry + full-screen "往日来信" overlay.
+   Additive only; existing flow styles and page switching are untouched.
+   ========================================================================== */
+
+/* Small, quiet entry beside the existing cover CTA. ----------------------- */
+
+.home-hero__actions .tide-cover__archive {
+  flex: 0 0 auto;
+  align-self: center;
+  height: 2.55rem;
+  padding: 0 1.05rem;
+  border-color: rgba(185, 222, 212, 0.18);
+  background: rgba(8, 30, 42, 0.2);
+  color: var(--on-dark-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+
+.home-hero__actions .tide-cover__archive:hover:not(:disabled) {
+  border-color: rgba(185, 222, 212, 0.42);
+  background: rgba(20, 81, 90, 0.32);
+  color: var(--on-dark);
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* Archive overlay --------------------------------------------------------- */
+
+.tide-archive {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--night);
+  color: var(--on-dark);
+  isolation: isolate;
+}
+
+.tide-archive__inner {
+  position: relative;
+  z-index: 1;
+  width: min(100% - clamp(2.25rem, 6vw, 6rem), 1040px);
+  margin-inline: auto;
+  padding-top: clamp(1.6rem, 5vh, 3rem);
+  padding-bottom: clamp(2.6rem, 8vh, 5rem);
+}
+
+.tide-archive__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: clamp(1.5rem, 4vh, 2.2rem);
+}
+
+.tide-archive__title {
+  color: var(--on-dark);
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 4.1rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1.08;
+  text-shadow: 0 12px 44px rgba(0, 0, 0, 0.45);
+  text-wrap: balance;
+}
+
+.tide-archive__title:focus {
+  outline: none;
+}
+
+.tide-archive__back {
+  flex: none;
+  letter-spacing: 0.04em;
+}
+
+.tide-archive__list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.85rem, 1.6vw, 1.2rem);
+}
+
+.tide-archive__letter {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.25rem, 2.5vw, 1.9rem) clamp(1.2rem, 2.7vw, 2.2rem);
+  border: 1px solid rgba(12, 37, 48, 0.1);
+  border-radius: var(--corner-sm) var(--corner-lg) var(--corner-sm) var(--corner-lg);
+  background: linear-gradient(160deg, #fdfaf3 0%, #f8f4ea 60%, #f4f0e5 100%);
+  box-shadow: var(--shadow-sheet);
+  color: var(--ink);
+}
+
+.tide-archive__letter::before {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+  content: '';
+  mix-blend-mode: multiply;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.tide-archive__letter > * {
+  position: relative;
+  z-index: 1;
+}
+
+.tide-archive__letter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line-light-soft);
+}
+
+.tide-archive__date {
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.tide-archive__content {
+  margin-top: 1rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(0.98rem, 1.15vw, 1.06rem);
+  line-height: 2;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+.tide-archive__empty {
+  display: flex;
+  min-height: 18rem;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 4rem);
+  border: 1px solid rgba(185, 222, 212, 0.14);
+  border-radius: var(--corner-lg) var(--corner-sm) var(--corner-lg) var(--corner-sm);
+  background: rgba(6, 23, 33, 0.38);
+  color: var(--on-dark-soft);
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 1.3vw, 1.1rem);
+  line-height: 2;
+  text-align: center;
+  text-wrap: pretty;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.tide-archive__empty--error {
+  border-color: rgba(227, 142, 118, 0.28);
+  color: #f3b09b;
+}
+
+/* Per-letter actions and expanded reply ------------------------------------ */
+
+.tide-archive__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line-light-soft);
+}
+
+.tide-archive__action {
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+.tide-archive__action--delete {
+  margin-left: auto;
+}
+
+.tide-archive__reply {
+  margin-top: 0.95rem;
+  padding: 0.95rem 1.05rem 1rem;
+  border-left: 2px solid color-mix(in srgb, var(--teal) 38%, transparent);
+  border-radius: 0 12px 12px 0;
+  background: rgba(143, 199, 188, 0.11);
+}
+
+.tide-archive__reply-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+  color: var(--teal-strong);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.tide-archive__reply-label svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  color: var(--moon-deep);
+}
+
+.tide-archive__reply-text {
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+.tide-archive__reply-empty {
+  color: var(--ink-faint);
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.85;
+}
+
+/* Delete confirmation ------------------------------------------------------ */
+
+.tide-archive__confirm-dialog {
+  width: min(calc(100% - 2rem), 520px);
+}
+
+.tide-archive__confirm-title {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.9;
+}
+
+.tide-archive__confirm-line {
+  display: block;
+}
+
+.tide-archive__delete-error {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(168, 79, 59, 0.24);
+  border-radius: 12px 3px 12px 3px;
+  background: rgba(227, 142, 118, 0.13);
+  color: #843f2f;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+@media (max-width: 640px) {
+  .tide-archive__inner {
+    width: calc(100% - 2.25rem);
+    padding-top: 1.5rem;
+    padding-bottom: 2.4rem;
+  }
+
+  .tide-archive__head {
+    align-items: center;
+    margin-bottom: 1.35rem;
+  }
+
+  .tide-archive__title {
+    font-size: clamp(2rem, 11vw, 3rem);
+    letter-spacing: 0.02em;
+  }
+
+  .tide-archive__letter {
+    padding: 1.15rem 1.15rem 1.25rem;
+    border-radius: 6px 30px 6px 30px;
+  }
+
+  .tide-archive__content {
+    font-size: 1rem;
+    line-height: 1.95;
+  }
+
+  .tide-archive__empty {
+    min-height: 14rem;
+    padding: 1.8rem 1.2rem;
+    border-radius: 30px 6px 30px 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-hero__actions .tide-cover__archive {
+    padding-inline: 0.9rem;
+    font-size: 0.74rem;
+  }
+}

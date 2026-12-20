@@ -1,0 +1,98 @@
+/* ==========================================================================
+   Growth: cover entry + full-screen "成长足迹" overlay.
+   Reuses the archive / dashboard shell and keeps the original home growth
+   board (.home-growth, .home-level, .home-stats, .home-week, .week-tide).
+   ========================================================================== */
+
+/* Cover entry, matching the quiet "往日来信" and "数据看板" buttons. -------- */
+
+.home-hero__actions .tide-cover__growth {
+  flex: 0 0 auto;
+  align-self: center;
+  height: 2.55rem;
+  padding: 0 1.05rem;
+  border-color: rgba(185, 222, 212, 0.18);
+  background: rgba(8, 30, 42, 0.2);
+  color: var(--on-dark-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+
+.home-hero__actions .tide-cover__growth:hover:not(:disabled) {
+  border-color: rgba(185, 222, 212, 0.42);
+  background: rgba(20, 81, 90, 0.32);
+  color: var(--on-dark);
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* Growth overlay ----------------------------------------------------------- */
+
+.tide-growth__lead {
+  margin-bottom: clamp(1.6rem, 4.2vh, 2.6rem);
+  color: var(--sea-soft);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+
+.tide-growth__lead-tag {
+  white-space: nowrap;
+}
+
+.tide-growth__lead-tag::after {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 0.6em;
+  border-radius: 50%;
+  background: var(--sea);
+  content: '';
+  opacity: 0.65;
+  vertical-align: middle;
+}
+
+.tide-growth__lead-text {
+  color: var(--on-dark-soft);
+  letter-spacing: 0.04em;
+}
+
+.tide-growth__board {
+  padding-bottom: clamp(0.4rem, 1.6vh, 1rem);
+}
+
+/* 覆盖层里的成长板框沿用原首页比例；桌面上只把「此刻的海域」与数据两列对齐。 */
+@media (max-width: 960px) {
+  .tide-growth__board {
+    gap: 2.6rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .tide-growth .tide-archive__inner {
+    padding-top: 1.5rem;
+    padding-bottom: 2.4rem;
+  }
+
+  .tide-growth .tide-archive__head {
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .tide-growth__lead {
+    margin-bottom: 1.5rem;
+    font-size: 0.68rem;
+    line-height: 1.85;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-hero__actions .tide-cover__growth {
+    padding-inline: 0.9rem;
+    font-size: 0.74rem;
+  }
+}

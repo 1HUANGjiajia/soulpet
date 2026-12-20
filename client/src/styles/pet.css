@@ -1,0 +1,647 @@
+/* ==========================================================================
+   棉花糖 · 分层动态角色
+   - 所有图层在同一个 1400×1400 SVG 坐标系中，尾巴/鱼鳍旋转中心按原图坐标设置。
+   - 行为只通过根节点的 data-behavior 切换，业务组件不直接写动作判断。
+   - 临时动作结束后由 PetBehaviorController 回到 baseBehavior / resting。
+   ========================================================================== */
+
+.pet-character {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  pointer-events: none;
+  --pet-pose-x: 0px;
+  --pet-pose-y: 0px;
+  --pet-pose-rotate: 0deg;
+  --pet-pose-scale: 1;
+  --pet-blink-duration: 5.8s;
+  --pet-eye-scale: 1;
+  --pet-aura-opacity: 0.36;
+  --pet-sparkle-opacity: 0.36;
+  --pet-ripple-opacity: 0;
+  --pet-cheek-opacity: 0;
+}
+
+.pet-character__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pet-character__layer {
+  pointer-events: none;
+  transform-box: view-box;
+}
+
+.pet-character__rig {
+  transform: translate3d(var(--pet-pose-x), var(--pet-pose-y), 0)
+    rotate(var(--pet-pose-rotate)) scale(var(--pet-pose-scale));
+  transform-box: view-box;
+  transform-origin: 700px 760px;
+  transition: transform 980ms cubic-bezier(0.22, 0.8, 0.26, 1);
+  will-change: transform;
+}
+
+.pet-character__float {
+  animation: pet-float 7.6s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 700px 760px;
+  will-change: transform;
+}
+
+.pet-character__gesture {
+  transform-box: view-box;
+  transform-origin: 700px 760px;
+  will-change: transform;
+}
+
+@keyframes pet-float {
+  0%,
+  100% {
+    transform: translate3d(0, -9px, 0) rotate(-0.35deg);
+  }
+  50% {
+    transform: translate3d(0, 13px, 0) rotate(0.4deg);
+  }
+}
+
+/* 行为姿态 --------------------------------------------------------------- */
+
+.pet-character[data-behavior='happy'] {
+  --pet-pose-y: -24px;
+  --pet-pose-rotate: -1.4deg;
+  --pet-pose-scale: 1.018;
+  --pet-aura-opacity: 0.52;
+  --pet-sparkle-opacity: 0.78;
+  --pet-cheek-opacity: 0.62;
+}
+
+.pet-character[data-behavior='excited'] {
+  --pet-pose-y: -38px;
+  --pet-pose-scale: 1.028;
+  --pet-aura-opacity: 0.68;
+  --pet-sparkle-opacity: 1;
+  --pet-ripple-opacity: 0.75;
+  --pet-cheek-opacity: 0.4;
+}
+
+.pet-character[data-behavior='comfort'] {
+  --pet-pose-x: 8px;
+  --pet-pose-y: 30px;
+  --pet-pose-rotate: 1.8deg;
+  --pet-pose-scale: 1.022;
+  --pet-aura-opacity: 0.55;
+  --pet-sparkle-opacity: 0.28;
+  --pet-blink-duration: 7.2s;
+  --pet-eye-scale: 0.84;
+}
+
+.pet-character[data-behavior='sleepy'] {
+  --pet-pose-y: 34px;
+  --pet-pose-rotate: -0.9deg;
+  --pet-pose-scale: 0.975;
+  --pet-aura-opacity: 0.26;
+  --pet-sparkle-opacity: 0.18;
+}
+
+.pet-character[data-behavior='playing'] {
+  --pet-pose-y: -16px;
+  --pet-pose-scale: 1.01;
+  --pet-aura-opacity: 0.62;
+  --pet-sparkle-opacity: 0.9;
+  --pet-ripple-opacity: 0.55;
+  --pet-blink-duration: 4.2s;
+  --pet-eye-scale: 1.04;
+  --pet-cheek-opacity: 0.35;
+}
+
+.pet-character[data-behavior='petted'] {
+  --pet-pose-x: 16px;
+  --pet-pose-y: 4px;
+  --pet-pose-rotate: 2.2deg;
+  --pet-pose-scale: 0.994;
+  --pet-aura-opacity: 0.56;
+  --pet-sparkle-opacity: 1;
+  --pet-cheek-opacity: 0.85;
+}
+
+.pet-character[data-behavior='talking'] {
+  --pet-pose-y: -8px;
+  --pet-pose-scale: 1.008;
+  --pet-aura-opacity: 0.42;
+  --pet-sparkle-opacity: 0.5;
+  --pet-blink-duration: 6.4s;
+}
+
+.pet-character[data-behavior='resting'] {
+  --pet-pose-y: 56px;
+  --pet-pose-rotate: -1.7deg;
+  --pet-pose-scale: 0.955;
+  --pet-aura-opacity: 0.22;
+  --pet-sparkle-opacity: 0.12;
+}
+
+/* 表情性小动作 ----------------------------------------------------------- */
+
+.pet-character[data-behavior='happy'] .pet-character__gesture {
+  animation: pet-gesture-happy 3.8s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='excited'] .pet-character__gesture {
+  animation: pet-gesture-excited 2.6s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='comfort'] .pet-character__gesture {
+  animation: pet-gesture-comfort 7s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='sleepy'] .pet-character__gesture {
+  animation: pet-gesture-sleepy 7.2s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='playing'] .pet-character__gesture {
+  animation: pet-gesture-playing 2.2s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='talking'] .pet-character__gesture {
+  animation: pet-gesture-talking 2.8s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='resting'] .pet-character__gesture {
+  animation: pet-gesture-resting 6.4s ease-in-out infinite;
+}
+
+.pet-character[data-behavior='petted'] .pet-character__gesture {
+  animation: pet-gesture-petted 2.2s cubic-bezier(0.22, 0.8, 0.26, 1) 1;
+}
+
+@keyframes pet-gesture-happy {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8px, -6px, 0) rotate(1.2deg);
+  }
+}
+
+/* 兴奋时在身体姿态之外再绕一个很小的圈，像在海面上翻了个身。 */
+@keyframes pet-gesture-excited {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(-16px, -24px, 0) rotate(-3.4deg);
+  }
+  42% {
+    transform: translate3d(18px, -32px, 0) rotate(3.4deg);
+  }
+  64% {
+    transform: translate3d(30px, -4px, 0) rotate(2.6deg);
+  }
+  82% {
+    transform: translate3d(-8px, 4px, 0) rotate(-1.6deg);
+  }
+}
+
+@keyframes pet-gesture-comfort {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8px, 6px, 0) rotate(-0.8deg);
+  }
+}
+
+@keyframes pet-gesture-sleepy {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 8px, 0) rotate(0.7deg);
+  }
+}
+
+@keyframes pet-gesture-playing {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(-10px, -10px, 0) rotate(-1.8deg);
+  }
+  62% {
+    transform: translate3d(12px, -6px, 0) rotate(1.6deg);
+  }
+}
+
+@keyframes pet-gesture-talking {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(0, -6px, 0) rotate(-0.6deg);
+  }
+  62% {
+    transform: translate3d(0, 2px, 0) rotate(0.5deg);
+  }
+}
+
+@keyframes pet-gesture-petted {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  18% {
+    transform: translate3d(26px, 6px, 0) rotate(2.6deg);
+  }
+  42% {
+    transform: translate3d(-12px, 0, 0) rotate(-1.5deg);
+  }
+  66% {
+    transform: translate3d(8px, 2px, 0) rotate(1deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes pet-gesture-resting {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0) rotate(0.3deg) scaleY(1.015);
+  }
+}
+
+/* 尾巴与鱼鳍：同图不同动画的图层交叉淡入，避免切换动作时跳帧 --------- */
+
+.pet-character__layer--tail {
+  transform-origin: 990px 745px;
+  transition: opacity 360ms ease;
+}
+
+.pet-character__layer--fin {
+  transform-origin: 650px 935px;
+  transition: opacity 360ms ease;
+}
+
+.pet-character__tail--calm {
+  animation: pet-tail-calm 6.8s ease-in-out infinite;
+}
+
+.pet-character__tail--active {
+  animation: pet-tail-active 3.6s ease-in-out infinite;
+  opacity: 0;
+}
+
+.pet-character__tail--fast {
+  animation: pet-tail-fast 2.2s ease-in-out infinite;
+  opacity: 0;
+}
+
+.pet-character__fin--calm {
+  animation: pet-fin-calm 8.4s ease-in-out infinite;
+}
+
+.pet-character__fin--active {
+  animation: pet-fin-active 4.1s ease-in-out infinite;
+  opacity: 0;
+}
+
+@keyframes pet-tail-calm {
+  0%,
+  100% {
+    transform: rotate(-1.7deg);
+  }
+  50% {
+    transform: rotate(1.9deg);
+  }
+}
+
+@keyframes pet-tail-active {
+  0%,
+  100% {
+    transform: rotate(-4.4deg);
+  }
+  50% {
+    transform: rotate(4.8deg);
+  }
+}
+
+@keyframes pet-tail-fast {
+  0%,
+  100% {
+    transform: rotate(-6.2deg);
+  }
+  50% {
+    transform: rotate(6.8deg);
+  }
+}
+
+@keyframes pet-fin-calm {
+  0%,
+  100% {
+    transform: rotate(-0.9deg);
+  }
+  50% {
+    transform: rotate(1.1deg);
+  }
+}
+
+@keyframes pet-fin-active {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.6deg);
+  }
+}
+
+.pet-character[data-behavior='happy'] .pet-character__tail--calm,
+.pet-character[data-behavior='petted'] .pet-character__tail--calm,
+.pet-character[data-behavior='talking'] .pet-character__tail--calm,
+.pet-character[data-behavior='excited'] .pet-character__tail--calm,
+.pet-character[data-behavior='playing'] .pet-character__tail--calm {
+  opacity: 0;
+}
+
+.pet-character[data-behavior='happy'] .pet-character__tail--active,
+.pet-character[data-behavior='petted'] .pet-character__tail--active,
+.pet-character[data-behavior='talking'] .pet-character__tail--active {
+  opacity: 1;
+}
+
+.pet-character[data-behavior='excited'] .pet-character__tail--active,
+.pet-character[data-behavior='playing'] .pet-character__tail--active {
+  opacity: 0;
+}
+
+.pet-character[data-behavior='excited'] .pet-character__tail--fast,
+.pet-character[data-behavior='playing'] .pet-character__tail--fast {
+  opacity: 1;
+}
+
+.pet-character[data-behavior='happy'] .pet-character__fin--calm,
+.pet-character[data-behavior='petted'] .pet-character__fin--calm,
+.pet-character[data-behavior='talking'] .pet-character__fin--calm,
+.pet-character[data-behavior='excited'] .pet-character__fin--calm,
+.pet-character[data-behavior='playing'] .pet-character__fin--calm {
+  opacity: 0;
+}
+
+.pet-character[data-behavior='happy'] .pet-character__fin--active,
+.pet-character[data-behavior='petted'] .pet-character__fin--active,
+.pet-character[data-behavior='talking'] .pet-character__fin--active,
+.pet-character[data-behavior='excited'] .pet-character__fin--active,
+.pet-character[data-behavior='playing'] .pet-character__fin--active {
+  opacity: 1;
+}
+
+/* 眼睛 ------------------------------------------------------------------- */
+
+.pet-character__eye-open,
+.pet-character__eye-closed,
+.pet-character__eye-happy {
+  transform-box: view-box;
+  transform-origin: 455px 667px;
+}
+
+.pet-character__eye-open {
+  animation: pet-eye-open var(--pet-blink-duration) ease-in-out infinite;
+}
+
+.pet-character__eye-closed {
+  opacity: 0;
+  animation: pet-eye-closed var(--pet-blink-duration) ease-in-out infinite;
+}
+
+.pet-character__eye-happy {
+  opacity: 0;
+}
+
+@keyframes pet-eye-open {
+  0%,
+  91%,
+  98%,
+  100% {
+    opacity: 1;
+    transform: scaleY(var(--pet-eye-scale));
+  }
+  93%,
+  96% {
+    opacity: 0;
+    transform: scaleY(0.16);
+  }
+}
+
+@keyframes pet-eye-closed {
+  0%,
+  91%,
+  98%,
+  100% {
+    opacity: 0;
+  }
+  93%,
+  96% {
+    opacity: 1;
+  }
+}
+
+.pet-character[data-behavior='happy'] .pet-character__eye-open,
+.pet-character[data-behavior='happy'] .pet-character__eye-closed,
+.pet-character[data-behavior='petted'] .pet-character__eye-open,
+.pet-character[data-behavior='petted'] .pet-character__eye-closed,
+.pet-character[data-behavior='sleepy'] .pet-character__eye-open,
+.pet-character[data-behavior='sleepy'] .pet-character__eye-closed,
+.pet-character[data-behavior='resting'] .pet-character__eye-open,
+.pet-character[data-behavior='resting'] .pet-character__eye-closed {
+  animation: none;
+}
+
+.pet-character[data-behavior='happy'] .pet-character__eye-open,
+.pet-character[data-behavior='petted'] .pet-character__eye-open,
+.pet-character[data-behavior='sleepy'] .pet-character__eye-open,
+.pet-character[data-behavior='resting'] .pet-character__eye-open {
+  opacity: 0;
+}
+
+.pet-character[data-behavior='sleepy'] .pet-character__eye-closed,
+.pet-character[data-behavior='resting'] .pet-character__eye-closed {
+  opacity: 1;
+}
+
+.pet-character[data-behavior='happy'] .pet-character__eye-happy,
+.pet-character[data-behavior='petted'] .pet-character__eye-happy {
+  opacity: 1;
+}
+
+/* 说话、脸颊与嘴巴 ------------------------------------------------------- */
+
+.pet-character__mouth {
+  opacity: 0;
+  transition: opacity 220ms ease;
+  transform-box: view-box;
+  transform-origin: 316px 707px;
+}
+
+.pet-character[data-behavior='talking'] .pet-character__mouth--talk {
+  opacity: 1;
+  animation: pet-talk 0.66s ease-in-out infinite alternate;
+}
+
+@keyframes pet-talk {
+  from {
+    transform: scaleY(0.55) scaleX(0.94);
+  }
+  to {
+    transform: scaleY(1.08) scaleX(1.02);
+  }
+}
+
+.pet-character__cheek {
+  opacity: var(--pet-cheek-opacity);
+  transition: opacity 500ms ease;
+}
+
+/* 装饰光效 --------------------------------------------------------------- */
+
+.pet-character__aura {
+  position: absolute;
+  inset: -18%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 54%,
+    color-mix(in srgb, var(--mood-tone, #7fc2b2) 58%, transparent),
+    transparent 63%
+  );
+  mix-blend-mode: screen;
+  opacity: var(--pet-aura-opacity);
+  animation: pet-aura-breathe 7s ease-in-out infinite;
+  transition:
+    background 0.9s ease,
+    opacity 0.9s ease;
+  pointer-events: none;
+}
+
+@keyframes pet-aura-breathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.pet-character__ripple {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  width: 42%;
+  aspect-ratio: 1 / 0.3;
+  border: 1px solid color-mix(in srgb, var(--mood-tone, #8fc7bc) 58%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pet-character[data-behavior='playing'] .pet-character__ripple {
+  animation: pet-ripple 3.2s ease-out infinite;
+}
+
+.pet-character[data-behavior='excited'] .pet-character__ripple {
+  animation: pet-ripple 2.4s ease-out infinite;
+}
+
+@keyframes pet-ripple {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.35);
+  }
+}
+
+.pet-character__sparkles {
+  position: absolute;
+  inset: 0;
+  opacity: var(--pet-sparkle-opacity);
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+.pet-character__sparkles i {
+  position: absolute;
+  display: block;
+  background: var(--moon, #f0d09a);
+  box-shadow: 0 0 10px 2px rgba(240, 208, 154, 0.62);
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  animation: pet-sparkle 3.6s ease-in-out infinite;
+}
+
+@keyframes pet-sparkle {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.5) rotate(0deg);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+/* 减少动态效果 ----------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-character__float,
+  .pet-character__gesture,
+  .pet-character__layer--tail,
+  .pet-character__layer--fin,
+  .pet-character__eye-open,
+  .pet-character__eye-closed,
+  .pet-character__mouth--talk,
+  .pet-character__aura,
+  .pet-character__ripple,
+  .pet-character__sparkles i {
+    animation: none !important;
+  }
+
+  .pet-character__rig {
+    transition-duration: 0.01ms;
+  }
+
+  .pet-character__eye-closed {
+    opacity: 0;
+  }
+
+  .pet-character[data-behavior='sleepy'] .pet-character__eye-closed,
+  .pet-character[data-behavior='resting'] .pet-character__eye-closed {
+    opacity: 1;
+  }
+
+  .pet-character__sparkles {
+    display: none;
+  }
+
+  .pet-character__ripple {
+    opacity: 0;
+  }
+}

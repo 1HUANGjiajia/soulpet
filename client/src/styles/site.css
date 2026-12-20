@@ -899,7 +899,7 @@
     border-radius: 28px;
     background: rgba(6, 24, 34, 0.86);
     box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.74);
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0.15rem;
     pointer-events: auto;
     -webkit-backdrop-filter: blur(24px) saturate(1.3);

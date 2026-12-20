@@ -143,7 +143,8 @@ export interface UserMemory extends MemoryCandidate {
  * 宠物行为
  * ------------------------------------------------------------------------- */
 
-export interface PetBehavior {
+/** 与 AI 情绪解读绑定的「行为记录」，用于回看最近一次解读带来的动作与低语。 */
+export interface PetBehaviorRecord {
   action: PetAction
   mood: MoodId
   message: string
@@ -151,11 +152,132 @@ export interface PetBehavior {
   sourceEntryId?: string
 }
 
+/** 统一的宠物行为状态。首页、回信面板与宠物空间共用这一套状态。 */
+export type PetBehavior =
+  | 'idle'
+  | 'happy'
+  | 'excited'
+  | 'comfort'
+  | 'sleepy'
+  | 'playing'
+  | 'petted'
+  | 'talking'
+  | 'resting'
+
+export type PetInteractionKind = 'petting' | 'bubble' | 'rest' | 'chat' | 'diary' | 'mood'
+
+export type PetPhraseSource = PetInteractionKind | 'analysis' | 'greeting' | 'rest'
+
+export interface PetInteractionCounts {
+  petting: number
+  bubble: number
+  rest: number
+  chat: number
+  diary: number
+  mood: number
+}
+
+export interface PetDailyCounters extends PetInteractionCounts {
+  /** 本地日期 YYYY-MM-DD；跨天后计数会从 0 重新开始。 */
+  date: string
+}
+
+export interface PetInteractionRecord {
+  id: string
+  kind: PetInteractionKind
+  at: string
+  /** 这次互动带来的亲密度增量；被防刷规则的冷却拦下时为 0。 */
+  gain: number
+  /** 日记等具有来源的互动会记录来源 id，删除来源时可以一并清理。 */
+  sourceId?: string
+}
+
+export interface PetRecentEmotion {
+  entryId: string
+  primaryEmotion: EmotionLabel
+  emotionIntensity: number
+  companionshipNeed: CompanionshipNeed
+  behavior: PetBehavior
+  analyzedAt: string
+}
+
+export interface PetChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  createdAt: string
+  /** 棉花糖回复后建议采用的宠物行为，仅 assistant 消息有值。 */
+  behavior?: PetBehavior
+}
+
+/**
+ * 持久化的宠物状态（schema v1）。
+ * 临时动画本身不落盘，只保留「回到哪里」（baseBehavior / resting）与真实互动统计。
+ */
+export interface PetCompanionState {
+  schemaVersion: number
+  currentMood: MoodId
+  baseBehavior: PetBehavior
+  resting: boolean
+  restStartedAt: string | null
+  restRewardClaimed: boolean
+  energy: number
+  intimacy: number
+  growthLevel: number
+  interactions: PetInteractionCounts
+  daily: PetDailyCounters
+  history: PetInteractionRecord[]
+  recentEmotion: PetRecentEmotion | null
+  unlockedBehaviors: PetBehavior[]
+  lastPhrase: string
+  lastPhraseAt: string
+  lastPhraseSource: PetPhraseSource | null
+  lastPhraseEntryId: string | null
+  lastGreetingId: string | null
+  lastGreetedAt: string | null
+  chat: PetChatMessage[]
+  lastEnergyUpdateAt: string
+  createdAt: string
+  updatedAt: string
+}
+
 /* ---------------------------------------------------------------------------
  * 本地存储元信息（结构版本与迁移）
  * ------------------------------------------------------------------------- */
 
 export type UnlockId = 'bubbles' | 'near' | 'leap' | 'orbit' | 'bottle'
+
+/* ---------------------------------------------------------------------------
+ * 每日一句
+ * ------------------------------------------------------------------------- */
+
+export type DailyQuoteType = '名人名言' | '文学摘录' | '棉花糖寄语'
+
+export type DailyQuoteTheme =
+  | '情绪疗愈与自我接纳'
+  | '勇气与成长'
+  | '生活感悟'
+  | '爱与陪伴'
+  | '希望与未来'
+  | '独立思考与人生哲理'
+
+export interface DailyQuote {
+  /** 稳定 id，用于收藏去重与单元测试定位。 */
+  id: string
+  text: string
+  author: string
+  /** 作品或篇目；翻译作品注明译者或「编者译」。 */
+  source: string
+  type: DailyQuoteType
+  theme: DailyQuoteTheme
+}
+
+/** 收藏时连同正文、作者与出处一起保存在本机，内容库后续调整也不会弄丢已收下的句子。 */
+export interface QuoteFavorite extends DailyQuote {
+  savedAt: string
+  /** 收藏当天的本地日期 YYYY-MM-DD。 */
+  savedDate: string
+}
 
 export interface SoulpetMeta {
   schemaVersion: number

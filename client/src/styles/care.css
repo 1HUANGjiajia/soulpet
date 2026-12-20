@@ -1387,8 +1387,168 @@
 }
 
 .growth-milestones,
-.growth-unlocks {
+.growth-unlocks,
+.growth-pet {
   margin-top: clamp(2.5rem, 5vw, 3.6rem);
+}
+
+/* 成长页新增：宠物状态、亲密度与行为解锁 ------------------------------------ */
+
+.growth-pet__panel {
+  display: grid;
+  align-items: center;
+  gap: 0.9rem 1.4rem;
+  margin-top: 1.15rem;
+  padding: 1.2rem 1.35rem;
+  border: 1px solid rgba(240, 208, 154, 0.24);
+  border-radius: 28px 4px 28px 4px;
+  background: linear-gradient(150deg, rgba(240, 208, 154, 0.1), rgba(143, 199, 188, 0.05));
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.growth-pet__stats {
+  display: grid;
+  gap: 0.7rem 1.4rem;
+  margin: 0;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.growth-pet__stats > div {
+  min-width: 0;
+}
+
+.growth-pet__stats dt {
+  color: var(--on-dark-faint);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+}
+
+.growth-pet__stats dd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.12rem;
+  color: var(--on-dark);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.growth-pet__stats dd svg {
+  width: 0.92rem;
+  height: 0.92rem;
+  color: var(--moon);
+}
+
+.growth-pet__stats dd small {
+  color: var(--on-dark-faint);
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+}
+
+.growth-pet__moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  color: var(--on-dark-soft);
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.growth-pet__cta {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.growth-pet__behaviors-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.85rem;
+  margin-top: 1.2rem;
+}
+
+.growth-pet__behaviors-head p {
+  color: var(--sea);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+}
+
+.growth-pet__behaviors-head span {
+  color: var(--on-dark-faint);
+  font-size: 0.68rem;
+  line-height: 1.7;
+}
+
+.growth-pet__behaviors {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+
+.growth-pet__behavior {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.62rem 0.72rem;
+  border: 1px solid rgba(185, 222, 212, 0.12);
+  border-radius: 16px 3px 16px 3px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.growth-pet__behavior strong {
+  color: var(--on-dark);
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.growth-pet__behavior em {
+  color: var(--on-dark-faint);
+  font-family: var(--font-latin);
+  font-size: 0.7rem;
+}
+
+.growth-pet__behavior span {
+  color: var(--sea);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+
+.growth-pet__behavior.is-locked {
+  opacity: 0.58;
+}
+
+.growth-pet__behavior.is-locked span {
+  color: var(--on-dark-faint);
+}
+
+@media (max-width: 900px) {
+  .growth-pet__stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .growth-pet__panel {
+    padding: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .growth-pet__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .growth-pet__cta {
+    justify-self: start;
+  }
 }
 
 .growth-section-lead {

@@ -1,0 +1,259 @@
+/* ==========================================================================
+   Mood hover music: quiet sound toggle under the tide picker, a restrained
+   playing note on the hovered card, and a one-line notice for blocked /
+   missing audio. Layout of the mood cards themselves is untouched.
+   ========================================================================== */
+
+/* Meta row: sound toggle on the left, existing mood status on the right. --- */
+
+.tide-mood__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem 1.25rem;
+  margin-top: 1.1rem;
+}
+
+.tide-mood__meta .mood-picker__status {
+  flex: 1 1 12rem;
+  margin-top: 0;
+  text-align: right;
+}
+
+.mood-music {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+}
+
+.mood-music__toggle {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  gap: 0.46rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-dark-faint);
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  transition: color 0.28s ease;
+}
+
+.mood-music__toggle > svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  opacity: 0.78;
+  transition:
+    color 0.28s ease,
+    opacity 0.28s ease;
+}
+
+.mood-music__toggle:hover {
+  color: var(--on-dark-soft);
+}
+
+.mood-music__toggle.is-on {
+  color: var(--on-dark-soft);
+}
+
+.mood-music__toggle.is-on > svg {
+  color: var(--moon);
+  opacity: 1;
+}
+
+.mood-music__track {
+  position: relative;
+  width: 2.1rem;
+  height: 1.18rem;
+  flex: none;
+  margin-left: 0.12rem;
+  border: 1px solid rgba(185, 222, 212, 0.22);
+  border-radius: 999px;
+  background: rgba(8, 30, 42, 0.5);
+  transition:
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.mood-music__knob {
+  position: absolute;
+  top: 50%;
+  left: 0.17rem;
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 50%;
+  background: rgba(241, 244, 239, 0.5);
+  transform: translateY(-50%);
+  transition:
+    transform 0.3s var(--ease-spring),
+    background-color 0.28s ease;
+}
+
+.mood-music__toggle.is-on .mood-music__track {
+  border-color: rgba(240, 208, 154, 0.54);
+  background: rgba(240, 208, 154, 0.13);
+  box-shadow: 0 0 14px -7px rgba(240, 208, 154, 0.7);
+}
+
+.mood-music__toggle.is-on .mood-music__knob {
+  background: var(--moon);
+  transform: translateX(0.92rem) translateY(-50%);
+}
+
+.mood-music__toggle:active .mood-music__track {
+  transform: scale(0.97);
+}
+
+.mood-music__notice {
+  max-width: 24em;
+  min-height: 0;
+  color: var(--sea-soft);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.mood-music__notice:empty {
+  display: none;
+}
+
+/* Playing badge on the card: only shown while this song is actually audible. */
+
+.tide-pick {
+  position: relative;
+}
+
+.tide-pick__sound {
+  position: absolute;
+  top: 0.1rem;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  height: 1.42rem;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0 0.48rem;
+  border: 1px solid color-mix(in srgb, var(--mood-tone) 46%, transparent);
+  border-radius: 999px;
+  background: rgba(6, 23, 33, 0.72);
+  box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--mood-tone) 72%, transparent);
+  color: color-mix(in srgb, var(--mood-tone) 55%, #ffffff 45%);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: tide-sound-in 0.28s var(--ease-out) both;
+}
+
+.tide-pick__sound > svg {
+  width: 0.76rem;
+  height: 0.76rem;
+  flex: none;
+}
+
+.tide-pick__bars {
+  display: inline-flex;
+  height: 0.56rem;
+  align-items: flex-end;
+  gap: 1.5px;
+}
+
+.tide-pick__bars i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: tide-sound-bar 0.86s ease-in-out infinite alternate;
+}
+
+.tide-pick__bars i:nth-child(1) {
+  animation-delay: -0.28s;
+  animation-duration: 0.92s;
+}
+
+.tide-pick__bars i:nth-child(2) {
+  animation-delay: -0.52s;
+  animation-duration: 0.74s;
+}
+
+.tide-pick__bars i:nth-child(3) {
+  animation-delay: -0.12s;
+  animation-duration: 1.04s;
+}
+
+@keyframes tide-sound-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes tide-sound-bar {
+  from {
+    transform: scaleY(0.36);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Responsive --------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .tide-mood__meta {
+    align-items: flex-start;
+  }
+
+  .tide-mood__meta .mood-picker__status {
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .mood-music__toggle {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .mood-music__label {
+    letter-spacing: 0.05em;
+  }
+
+  .tide-pick__sound {
+    height: 1.32rem;
+    gap: 0.2rem;
+    padding: 0 0.38rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tide-pick__sound {
+    animation: none;
+  }
+
+  .tide-pick__bars i {
+    animation: none;
+    transform: scaleY(0.68);
+  }
+
+  .mood-music__toggle:active .mood-music__track {
+    transform: none;
+  }
+}

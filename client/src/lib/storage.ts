@@ -5,16 +5,20 @@ import type {
   EmotionAnalysisRecord,
   MemoryExtractionState,
   MoodId,
-  PetBehavior,
+  PetBehaviorRecord,
+  PetCompanionState,
+  QuoteFavorite,
   SoulpetMeta,
   UnlockId,
   UserMemory,
 } from '../types'
 import { toDateKey } from './date'
 import { isMoodId } from './moods'
+import { isDailyQuoteTheme, isDailyQuoteType } from './dailyQuotes'
 import { clampImportance, isMemoryCategory, parseEmotionAnalysis } from './emotion'
 import { normalizeMemoryContent } from './memory'
 import { parsePetBehavior } from './pet'
+import { parsePetStateDetailed } from './petState'
 import { isUnlockId } from './experiences'
 
 export const STORAGE_KEYS = {
@@ -25,7 +29,13 @@ export const STORAGE_KEYS = {
   analyses: 'soulpet-analyses',
   memories: 'soulpet-memories',
   pet: 'soulpet-pet',
+  /** 独立的宠物状态新键；旧 soulpet-pet 继续保留并继续写入，保证旧数据可读。 */
+  petState: 'soulpet-pet-state',
   meta: 'soulpet-meta',
+  /** 每日一句的收藏快照；与日记、回信、成长等其它键互不影响。 */
+  quoteFavorites: 'soulpet-quote-favorites',
+  /** 情绪卡片悬停音乐开关；值只有 'on' / 'off'，与其它数据互不影响。 */
+  moodMusicEnabled: 'soulpet-mood-music',
 } as const
 
 /**
@@ -33,10 +43,14 @@ export const STORAGE_KEYS = {
  * - 0 / 1：只有日记、心情、草稿、回信四个旧键；
  * - 2：新增情绪解读（soulpet-analyses）、长期记忆（soulpet-memories）、
  *      宠物行为（soulpet-pet）与元信息（soulpet-meta）；
- * - 3：元信息新增 celebratedUnlocks，记录已经播放过「第一次学会」动效的陪伴动作。
+ * - 3：元信息新增 celebratedUnlocks，记录已经播放过「第一次学会」动效的陪伴动作；
+ * - 4：新增独立宠物状态（soulpet-pet-state），保存亲密度、精力、互动记录、
+ *      最近一次情绪与已解锁动作。旧键保持原样，迁移只补新值；
+ * - 5：新增每日一句收藏（soulpet-quote-favorites），只追加独立键，不迁移、不改写旧数据；
+ * - 6：新增情绪卡片悬停音乐开关（soulpet-mood-music，'on' / 'off'），同样只追加独立键。
  * 升级只新增键与字段，不重写旧数据，旧版本键继续原样沿用。
  */
-export const STORAGE_SCHEMA_VERSION = 3
+export const STORAGE_SCHEMA_VERSION = 6
 
 export const MAX_DIARY_CHARS = 2000
 
@@ -209,6 +223,14 @@ export function loadMoodHistory(): LoadResult<Record<string, MoodId>> {
   }
 }
 
+function backupRawValue(storage: Storage, key: string, raw: string): void {
+  try {
+    storage.setItem(`${key}.backup.${Date.now()}`, raw)
+  } catch {
+    // A failed backup should never block a new write.
+  }
+}
+
 function readObjectWithBackup(key: string): Record<string, unknown> {
   const storage = getStorage()
   if (!storage) return {}
@@ -225,11 +247,7 @@ function readObjectWithBackup(key: string): Record<string, unknown> {
     // Fall through to keep a backup of the unreadable raw value.
   }
 
-  try {
-    storage.setItem(`${key}.backup.${Date.now()}`, raw)
-  } catch {
-    // A failed backup should never block a new write.
-  }
+  backupRawValue(storage, key, raw)
   return {}
 }
 
@@ -579,10 +597,10 @@ export function saveMemories(memories: readonly UserMemory[]): void {
 }
 
 /* ---------------------------------------------------------------------------
- * 宠物行为
+ * 宠物行为与宠物状态
  * ------------------------------------------------------------------------- */
 
-export function loadPetBehavior(): PetBehavior | null {
+export function loadPetBehavior(): PetBehaviorRecord | null {
   const storage = getStorage()
   if (!storage) return null
   try {
@@ -594,7 +612,7 @@ export function loadPetBehavior(): PetBehavior | null {
   }
 }
 
-export function savePetBehavior(pet: PetBehavior | null): void {
+export function savePetBehavior(pet: PetBehaviorRecord | null): void {
   const storage = getStorage()
   if (!storage) throw new Error(STORAGE_UNAVAILABLE)
   try {
@@ -602,6 +620,166 @@ export function savePetBehavior(pet: PetBehavior | null): void {
     else storage.setItem(STORAGE_KEYS.pet, JSON.stringify(pet))
   } catch (error) {
     throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+export interface PetStateLoadResult {
+  ok: boolean
+  value: PetCompanionState | null
+  /** 读到的是旧 schema，调用方应把迁移后的状态写回。 */
+  migrated: boolean
+  error?: string
+}
+
+/**
+ * 读取新的宠物状态键。
+ * - 键不存在：value 为 null，由上层从旧数据推导初始状态；
+ * - 内容损坏：保留原始值到一个带时间戳的 backup 键，再返回错误，绝不静默清空；
+ * - 旧 schema：返回迁移后的值，migrated=true。
+ */
+export function loadPetState(now = new Date()): PetStateLoadResult {
+  const storage = getStorage()
+  if (!storage) {
+    return { ok: false, value: null, migrated: false, error: STORAGE_UNAVAILABLE }
+  }
+
+  let raw: string | null
+  try {
+    raw = storage.getItem(STORAGE_KEYS.petState)
+  } catch {
+    return { ok: false, value: null, migrated: false, error: READ_ERROR }
+  }
+  if (raw === null) return { ok: true, value: null, migrated: false }
+
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    const detailed = parsePetStateDetailed(parsed, now)
+    if (!detailed) {
+      backupRawValue(storage, STORAGE_KEYS.petState, raw)
+      return {
+        ok: false,
+        value: null,
+        migrated: false,
+        error: '本机里的宠物状态似乎损坏了。旧内容已另存备份，本次会从日记记录重新恢复。',
+      }
+    }
+    return { ok: true, value: detailed.state, migrated: detailed.migrated }
+  } catch {
+    backupRawValue(storage, STORAGE_KEYS.petState, raw)
+    return {
+      ok: false,
+      value: null,
+      migrated: false,
+      error: '本机里的宠物状态似乎损坏了。旧内容已另存备份，本次会从日记记录重新恢复。',
+    }
+  }
+}
+
+export function savePetState(state: PetCompanionState): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    storage.setItem(STORAGE_KEYS.petState, JSON.stringify(state))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 每日一句收藏
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 读取收藏的句子。收藏保存的是句子快照（正文、作者、出处、类型），
+ * 因此内容库以后调整顺序或删改条目，也不会影响已经收下的句子。
+ * 非法条目跳过；整段无法解析时先另存备份，返回空列表而不是抛错挡住首页。
+ */
+export function loadQuoteFavorites(): QuoteFavorite[] {
+  const storage = getStorage()
+  if (!storage) return []
+
+  let raw: string | null
+  try {
+    raw = storage.getItem(STORAGE_KEYS.quoteFavorites)
+  } catch {
+    return []
+  }
+  if (!raw) return []
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    backupRawValue(storage, STORAGE_KEYS.quoteFavorites, raw)
+    return []
+  }
+  if (!Array.isArray(parsed)) {
+    backupRawValue(storage, STORAGE_KEYS.quoteFavorites, raw)
+    return []
+  }
+
+  const favorites: QuoteFavorite[] = []
+  const seenIds = new Set<string>()
+  for (const item of parsed) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const record = item as Record<string, unknown>
+    const id = typeof record.id === 'string' ? record.id.trim() : ''
+    const text = typeof record.text === 'string' ? record.text.trim() : ''
+    const author = typeof record.author === 'string' ? record.author.trim() : ''
+    const source = typeof record.source === 'string' ? record.source.trim() : ''
+    if (!id || !text || !author || !source) continue
+    if (seenIds.has(id) || !isDailyQuoteType(record.type)) continue
+    seenIds.add(id)
+    favorites.push({
+      id,
+      text,
+      author,
+      source,
+      type: record.type,
+      theme: isDailyQuoteTheme(record.theme) ? record.theme : '生活感悟',
+      savedAt: typeof record.savedAt === 'string' ? record.savedAt : '',
+      savedDate: typeof record.savedDate === 'string' ? record.savedDate : '',
+    })
+  }
+  return favorites
+}
+
+export function saveQuoteFavorites(favorites: readonly QuoteFavorite[]): void {
+  const storage = getStorage()
+  if (!storage) throw new Error(STORAGE_UNAVAILABLE)
+  try {
+    storage.setItem(STORAGE_KEYS.quoteFavorites, JSON.stringify(favorites))
+  } catch (error) {
+    throw new Error(storageWriteMessage(error), { cause: error })
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 情绪卡片悬停音乐开关
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 读取悬停音乐开关：默认开启；只有明确存入 'off' 时才关闭。
+ * 存储不可用或值异常时按开启处理，不阻塞页面其它功能。
+ */
+export function loadMoodMusicEnabled(): boolean {
+  try {
+    const raw = getStorage()?.getItem(STORAGE_KEYS.moodMusicEnabled)
+    return raw !== 'off'
+  } catch {
+    return true
+  }
+}
+
+/** 保存悬停音乐开关；写入失败（如隐私模式或配额已满）时返回 false，由调用方忽略。 */
+export function saveMoodMusicEnabled(enabled: boolean): boolean {
+  try {
+    const storage = getStorage()
+    if (!storage) return false
+    storage.setItem(STORAGE_KEYS.moodMusicEnabled, enabled ? 'on' : 'off')
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -684,7 +862,7 @@ export interface PurgeEntryResult {
   echoes: Record<string, CompanionEcho>
   analyses: Record<string, EmotionAnalysisRecord>
   memories: UserMemory[]
-  pet: PetBehavior | null
+  pet: PetBehaviorRecord | null
 }
 
 /**
@@ -720,6 +898,7 @@ export function purgeEntry(entryId: string): PurgeEntryResult {
 }
 
 /** 清空全部 SoulPet 本地数据（含草稿、情绪解读、记忆、宠物状态与元信息）。 */
+// 注意：所有键都以 soulpet- 开头，所以这里会自动包含 soulpet-pet-state。
 export function clearAllLocalData(): number {
   const storage = getStorage()
   if (!storage) throw new Error(STORAGE_UNAVAILABLE)

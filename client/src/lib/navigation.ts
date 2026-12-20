@@ -6,6 +6,12 @@ export const NAV_ITEMS = [
     hint: '首页 · 回到棉花糖身边',
   },
   {
+    to: '/pet-space',
+    label: '小岛',
+    en: 'Isle',
+    hint: '去棉花糖的小岛陪它待一会儿',
+  },
+  {
     to: '/journal',
     label: '日记',
     en: 'Letter',

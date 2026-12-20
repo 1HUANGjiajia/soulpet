@@ -28,7 +28,34 @@ export const COMPANIONSHIP_NEEDS = ['倾听', '陪伴', '安慰', '鼓励', '建
 
 export const PET_ACTIONS = ['开心游动', '靠近陪伴', '安静陪伴', '温柔回应', '活泼互动', '星光安抚']
 
+/** 客户端统一行为状态机的英文枚举；聊天接口只允许这些可回退到常驻底态的行为。 */
+export const PET_BEHAVIORS = [
+  'idle',
+  'happy',
+  'excited',
+  'comfort',
+  'sleepy',
+  'playing',
+  'petted',
+  'talking',
+  'resting',
+]
+
+export const CHAT_BEHAVIORS = ['idle', 'happy', 'excited', 'comfort', 'sleepy', 'playing', 'talking']
+
 export const RESPONSE_STYLES = ['温柔安静', '温暖陪伴', '轻松活泼', '平稳克制', '简短有力']
+
+const PET_BEHAVIOR_ALIASES = {
+  happy: ['happy', '开心', '开心游动', '快乐', '高兴', '喜悦'],
+  excited: ['excited', '兴奋', '兴奋跃起', '活泼互动', '雀跃'],
+  comfort: ['comfort', '靠近陪伴', '安慰', '陪伴', '靠近', '安抚', '温柔回应', '星光安抚'],
+  sleepy: ['sleepy', '疲惫', '安静打盹', '困', '想睡', '休息'],
+  playing: ['playing', '追泡泡', '玩耍', '玩泡泡', '游戏'],
+  talking: ['talking', '听你说话', '聊天', '倾听', '说话'],
+  idle: ['idle', '平静', '安静陪伴', '安静', '浮游'],
+  resting: ['resting', '陪你休息', '一起休息'],
+  petted: ['petted', '被摸摸', '摸'],
+}
 
 export const MEMORY_CATEGORIES = [
   'important_event',
@@ -329,6 +356,69 @@ export function normalizeEmotionAnalysis(raw) {
     suggestedAction,
     responseStyle,
   }
+}
+
+/**
+ * 聊天接口的行为建议只允许能自然回落到常驻底态的几种：
+ * resting 属于用户的休息模式，petted 属于用户触摸，不交给模型自由决定。
+ */
+export function normalizeChatBehavior(value, fallback = 'talking') {
+  if (typeof value !== 'string') return fallback
+  const text = value.trim().toLowerCase()
+  if (!text) return fallback
+  if (CHAT_BEHAVIORS.includes(text)) return text
+  if (text === 'resting') return 'sleepy'
+  if (text === 'petted') return 'happy'
+  for (const [behavior, aliases] of Object.entries(PET_BEHAVIOR_ALIASES)) {
+    if (!CHAT_BEHAVIORS.includes(behavior)) continue
+    for (const alias of aliases) {
+      if (text === alias.toLowerCase() || text.includes(alias.toLowerCase())) return behavior
+    }
+  }
+  return fallback
+}
+
+/**
+ * 解析聊天回复。优先接受约定的 JSON { reply, behavior }；如果模型只写了普通文本，
+ * 仍把它当作 reply 并把行为回退到 talking，但不接受空回复或格式损坏的 JSON。
+ */
+export function normalizeChatResult(content) {
+  if (typeof content !== 'string') return null
+  const trimmed = content.trim()
+  if (!trimmed) return null
+
+  const parsed = extractJsonObject(trimmed)
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const reply = typeof parsed.reply === 'string' ? parsed.reply.trim() : ''
+    if (!reply) return null
+    return {
+      reply: reply.slice(0, 1200),
+      behavior: normalizeChatBehavior(parsed.behavior),
+    }
+  }
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) return null
+  const plain = trimmed
+    .replace(/^```(?:text)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim()
+  if (!plain) return null
+  return { reply: plain.slice(0, 1200), behavior: 'talking' }
+}
+
+export function normalizeChatHistory(raw) {
+  if (!Array.isArray(raw)) return []
+  const messages = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const role = item.role === 'user' || item.role === 'assistant' ? item.role : null
+    if (!role) continue
+    const content =
+      typeof item.content === 'string' ? item.content.replace(/\s+/g, ' ').trim().slice(0, 400) : ''
+    if (!content) continue
+    messages.push({ role, content })
+  }
+  return messages.slice(-6)
 }
 
 const JUNK_MEMORY_PATTERNS = [

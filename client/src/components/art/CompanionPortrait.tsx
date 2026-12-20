@@ -1,9 +1,14 @@
 import type { CSSProperties } from 'react'
-import type { MoodId, PetAction } from '@/types'
+import type { MoodId, PetAction, PetBehavior } from '@/types'
 import type { UnlockId } from '@/lib/experiences'
 import { COMPANION_UNLOCKS } from '@/lib/experiences'
 import { getMoodDefinition, moodCssVars } from '@/lib/moods'
-import { PET_BEHAVIOR_META } from '@/lib/pet'
+import {
+  mapActionToBehavior,
+  PET_STATE_META,
+  resolveUnlockedBehavior,
+} from '@/lib/petBehavior'
+import { PetCharacter } from './PetCharacter'
 
 type PortraitTheme = 'day' | 'dusk'
 
@@ -11,7 +16,9 @@ interface CompanionPortraitProps {
   mood: MoodId
   level: number
   theme?: PortraitTheme
-  /** 来自 AI 情绪解读的宠物行为；决定云鲸的姿态动画。 */
+  /** 来自运行时行为控制器的动作；首页、回信面板与宠物空间共用同一个值。 */
+  behavior?: PetBehavior | null
+  /** 兼容旧调用方：仅有旧 AI 行为记录、没有运行时行为时，用它推导初始行为。 */
   action?: PetAction | null
   /** 已经学会的陪伴动作；未解锁的不渲染，解锁后会在肖像上多出一层对应的小细节。 */
   unlocked?: readonly UnlockId[]
@@ -38,14 +45,15 @@ const UNLOCK_VISUALS: Record<UnlockId, string> = {
 }
 
 /**
- * 云鲸信使「棉花糖」的肖像。插画负责气质，CSS 负责让它随心情发光、
- * 随成长等级在脊背上亮起更多星点，按情绪解读做出姿态，
- * 并把已经学会的陪伴动作变成看得见的小细节。
+ * 云鲸信使「棉花糖」的肖像。
+ * 角色本身由 PetCharacter 的 SVG 分层图层绘制；这里负责肖像容器、心情色、
+ * 成长等级带来的星点，以及已经学会的陪伴动作小细节。
  */
 export function CompanionPortrait({
   mood,
   level,
   theme = 'dusk',
+  behavior = null,
   action = null,
   unlocked = [],
   fresh = [],
@@ -54,9 +62,10 @@ export function CompanionPortrait({
   const moodDefinition = getMoodDefinition(mood)
   const stars = Math.min(Math.max(level, 1), STAR_POINTS.length)
   const style = moodDefinition ? (moodCssVars(moodDefinition) as CSSProperties) : undefined
-  const behavior = action ? PET_BEHAVIOR_META[action] : null
-  // 还没有 AI 行为时也保持「安静浮游」的默认姿态，让鲸鱼始终是活的。
-  const motion = behavior ? behavior.motion : 'idle'
+  const fallbackBehavior = action ? mapActionToBehavior(action, mood) : 'idle'
+  const resolvedBehavior =
+    behavior ?? resolveUnlockedBehavior(fallbackBehavior, Math.max(level, 1))
+  const behaviorMeta = PET_STATE_META[resolvedBehavior]
   const unlockedSet = new Set(unlocked)
   const freshSet = new Set(fresh.filter((id) => unlockedSet.has(id)))
   const learned = COMPANION_UNLOCKS.filter((unlock) => unlockedSet.has(unlock.id))
@@ -64,7 +73,7 @@ export function CompanionPortrait({
   const classNames = [
     'companion-portrait',
     `companion-portrait--${theme}`,
-    `companion-portrait--motion-${motion}`,
+    `companion-portrait--behavior-${resolvedBehavior}`,
     ...learned.map((unlock) => `companion-portrait--unlock-${unlock.id}`),
     ...learned
       .filter((unlock) => freshSet.has(unlock.id))
@@ -79,22 +88,16 @@ export function CompanionPortrait({
       className={classNames}
       style={style}
       role='img'
-      data-action={behavior?.action ?? undefined}
+      data-behavior={resolvedBehavior}
+      data-action={action ?? undefined}
       data-unlocked={learned.length > 0 ? learned.map((unlock) => unlock.id).join(' ') : undefined}
       data-fresh={freshSet.size > 0 ? Array.from(freshSet).join(' ') : undefined}
-      aria-label={`云鲸信使棉花糖正浮在月潮上空，此刻的心情是${moodDefinition?.id ?? '平静'}，已经亮起 ${stars} 颗星${
-        behavior ? `，正在${behavior.action}` : '，正安静地浮游'
-      }${learnedVisuals.length > 0 ? `，身边有${learnedVisuals.join('、')}` : ''}。`}
+      aria-label={`云鲸信使棉花糖正浮在月潮上空，此刻的心情是${moodDefinition?.id ?? '平静'}，已经亮起 ${stars} 颗星，正在${behaviorMeta.label}${
+        learnedVisuals.length > 0 ? `，身边有${learnedVisuals.join('、')}` : ''
+      }。`}
     >
-      <img
-        className='companion-portrait__art'
-        src='/art/companion-whale.webp'
-        alt=''
-        draggable={false}
-        decoding='async'
-      />
-      <span className='companion-portrait__aura' aria-hidden='true' />
-      <span className='companion-portrait__ripple' aria-hidden='true' />
+      <PetCharacter behavior={resolvedBehavior} fit='slice' />
+
       {unlockedSet.has('orbit') ? (
         <span className='companion-portrait__orbit' aria-hidden='true'>
           <i />

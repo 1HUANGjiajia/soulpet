@@ -1,376 +1,314 @@
-import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  AudioLines,
-  Lock,
-  MoonStar,
-  PenLine,
-} from 'lucide-react'
-import { useSoulpet } from '@/app/useSoulpet'
-import { CompanionPortrait } from '@/components/art/CompanionPortrait'
-import { CompanionReply } from '@/components/companion/CompanionReply'
-import { TideWeek } from '@/components/growth/TideWeek'
-import { DiaryComposer } from '@/components/journal/DiaryComposer'
-import { MoodGlyph } from '@/components/mood/MoodGlyph'
-import { MoodPicker } from '@/components/mood/MoodPicker'
-import { PageTransition } from '@/components/layout/PageTransition'
-import { DisplayText } from '@/components/ui/display-text'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import type { Variants } from 'motion/react'
+import { DailyQuoteDialog } from '@/components/tide/DailyQuoteDialog'
+import { TideArchive } from '@/components/tide/TideArchive'
+import { TideCover } from '@/components/tide/TideCover'
+import { TideDashboard } from '@/components/tide/TideDashboard'
+import { TideGrowth } from '@/components/tide/TideGrowth'
+import { TideMoodStep } from '@/components/tide/TideMoodStep'
+import { TideQuoteCollection } from '@/components/tide/TideQuoteCollection'
+import { TideReplyStep } from '@/components/tide/TideReplyStep'
+import { TideSky } from '@/components/tide/TideSky'
+import { TideWriteStep } from '@/components/tide/TideWriteStep'
+import { useDailyQuote } from '@/hooks/useDailyQuote'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { formatTodayLabel } from '@/lib/date'
+import { createTideReply } from '@/lib/tideReply'
+import type { TideReply } from '@/lib/tideReply'
+import { saveTideLetter } from '@/lib/tideArchive'
 import {
-  MOOD_BY_ID,
-  PET_DEFAULT_MOOD,
-  PET_NO_MOOD_CAPTION,
-  getMoodDefinition,
-  moodCssVars,
-} from '@/lib/moods'
+  TIDE_STEP_ANNOUNCEMENTS,
+  TIDE_STEP_TITLES,
+} from '@/lib/tideFlow'
+import type { TideStep } from '@/lib/tideFlow'
+import type { MoodId } from '@/types'
 
+const PAGE_EASE: [number, number, number, number] = [0.22, 0.8, 0.26, 1]
+
+/**
+ * 页面只做「淡入 / 淡出」，不做位移或缩放。
+ * 这样封面鲸鱼在任何时刻都待在原地；内页的上浮感交给各页内容的 CSS 入场。
+ */
+const pageVariants: Variants = {
+  initial: { opacity: 0 },
+  animate: {
+    opacity: 1,
+    transition: { duration: 0.55, ease: PAGE_EASE },
+  },
+  exit: {
+    opacity: 0,
+    transition: { duration: 0.32, ease: 'easeIn' },
+  },
+}
+
+/**
+ * 封面 → 情绪 → 写信 → 回信。
+ * 四步共用一份本地状态，用状态切换而不是新增路由；不触发任何 API / AI 请求。
+ */
 export function HomePage() {
-  usePageTitle()
-  const { todayMood, growth, entries, pet, unlockedActions, freshUnlocks } = useSoulpet()
-  const moodDefinition = getMoodDefinition(todayMood)
-  // 棉花糖的行为与情绪光由最近一次 AI 情绪解读驱动；没有解读时回到手动心情的默认状态。
-  const petMood = pet?.mood ?? todayMood ?? PET_DEFAULT_MOOD
-  const petTone = MOOD_BY_ID[petMood]
-  const caption = pet?.message ?? moodDefinition?.caption ?? PET_NO_MOOD_CAPTION
-  const latestEntry = entries[0] ?? null
-  const tideTone = moodDefinition ?? MOOD_BY_ID[PET_DEFAULT_MOOD]
+  const [step, setStep] = useState<TideStep>('cover')
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [dashboardOpen, setDashboardOpen] = useState(false)
+  const [growthOpen, setGrowthOpen] = useState(false)
+  const [quoteOpen, setQuoteOpen] = useState(false)
+  const [quotesOpen, setQuotesOpen] = useState(false)
+  const [quoteNotice, setQuoteNotice] = useState<{ dateKey: string; text: string } | null>(null)
+  const [mood, setMood] = useState<MoodId | null>(null)
+  const dailyQuote = useDailyQuote()
+  const [letter, setLetter] = useState('')
+  const [reply, setReply] = useState<TideReply | null>(null)
+  const [letterFocused, setLetterFocused] = useState(false)
+  const flowRef = useRef<HTMLDivElement>(null)
+  const sealingRef = useRef(false)
+
+  usePageTitle(TIDE_STEP_TITLES[step])
+
+  // 鼠标移动：只把指针位置写成 CSS 变量，让背景星光微微聚光，不在 React 里逐帧重渲染。
+  useEffect(() => {
+    const node = flowRef.current
+    if (!node) return
+
+    let frame = 0
+    const handleMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      if (frame) cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const x = Math.min(Math.max(event.clientX / window.innerWidth, 0), 1)
+        const y = Math.min(Math.max(event.clientY / window.innerHeight, 0), 1)
+        node.style.setProperty('--tide-px', (x * 2 - 1).toFixed(3))
+        node.style.setProperty('--tide-py', (y * 2 - 1).toFixed(3))
+        node.style.setProperty('--tide-pointer-x', `${(x * 100).toFixed(1)}%`)
+        node.style.setProperty('--tide-pointer-y', `${(y * 100).toFixed(1)}%`)
+        node.style.setProperty('--tide-pointer-opacity', '1')
+      })
+    }
+
+    const handleLeave = () => {
+      node.style.setProperty('--tide-pointer-opacity', '0')
+    }
+
+    window.addEventListener('pointermove', handleMove, { passive: true })
+    document.documentElement.addEventListener('pointerleave', handleLeave)
+    window.addEventListener('blur', handleLeave)
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', handleMove)
+      document.documentElement.removeEventListener('pointerleave', handleLeave)
+      window.removeEventListener('blur', handleLeave)
+    }
+  }, [])
+
+  const goTo = useCallback((next: TideStep) => {
+    setLetterFocused(false)
+    setStep(next)
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [])
+
+  const openArchive = useCallback(() => setArchiveOpen(true), [])
+  const closeArchive = useCallback(() => setArchiveOpen(false), [])
+  const openDashboard = useCallback(() => setDashboardOpen(true), [])
+  const closeDashboard = useCallback(() => setDashboardOpen(false), [])
+  const openGrowth = useCallback(() => setGrowthOpen(true), [])
+  const closeGrowth = useCallback(() => setGrowthOpen(false), [])
+  const openQuote = useCallback(() => setQuoteOpen(true), [])
+  const closeQuote = useCallback(() => {
+    setQuoteOpen(false)
+    setQuoteNotice(null)
+  }, [])
+  const openQuotes = useCallback(() => setQuotesOpen(true), [])
+  const closeQuotes = useCallback(() => setQuotesOpen(false), [])
+
+  const handleToggleQuoteFavorite = () => {
+    const result = dailyQuote.toggleFavorite()
+    if (!result.ok) {
+      setQuoteNotice(null)
+      return
+    }
+    setQuoteNotice({
+      dateKey: dailyQuote.dateKey,
+      text: result.favorited
+        ? '今天这一句，已经收进收藏夹了。'
+        : '已经把今天这一句从收藏夹里取出来了。',
+    })
+  }
+
+  const enterTide = () => {
+    sealingRef.current = false
+    goTo('mood')
+  }
+
+  const handleMoodNext = () => {
+    if (!mood) return
+    sealingRef.current = false
+    goTo('write')
+  }
+
+  const handleBackToCover = () => {
+    setMood(null)
+    setLetter('')
+    setReply(null)
+    goTo('cover')
+  }
+
+  const handleSealLetter = () => {
+    const content = letter.trim()
+    if (!content || sealingRef.current) return
+    sealingRef.current = true
+    const activeMood = mood ?? '平静'
+    const now = new Date()
+    const nextReply = createTideReply({ content, mood: activeMood, now })
+    saveTideLetter({ content, mood: activeMood, now, reply: nextReply })
+    setLetter(content)
+    setReply(nextReply)
+    goTo('reply')
+  }
+
+  const handleWriteAnother = () => {
+    sealingRef.current = false
+    setLetter('')
+    setReply(null)
+    goTo('write')
+  }
 
   return (
-    <PageTransition className='home-page'>
-      {/* 01 · 蓝调时刻的浮岛与云鲸信使 */}
-      <section className='home-hero' aria-labelledby='home-title'>
-        <div className='home-hero__art' aria-hidden='true'>
-          <img src='/art/island-hero.webp' alt='' fetchPriority='high' decoding='async' />
-        </div>
-        <div className='home-hero__veil' aria-hidden='true' />
+    <div className='tide-flow' ref={flowRef}>
+      <TideSky
+        visible={step !== 'cover'}
+        step={step}
+        mood={mood}
+        softened={step === 'write' && letterFocused}
+      />
 
-        <div className='home-hero__inner shell-container'>
-          <div className='home-hero__copy'>
-            <p className='kicker home-hero__kicker'>
-              SoulPet 心屿 <em>an island that writes back</em>
-            </p>
+      <p className='sr-only' role='status' aria-live='polite'>
+        {TIDE_STEP_ANNOUNCEMENTS[step]}
+      </p>
 
-            <h1 className='home-hero__title' id='home-title'>
-              <DisplayText text='把今天的心事，' />
-              <br />
-              <span>
-                <DisplayText text='轻轻放进潮汐。' />
-              </span>
-            </h1>
-
-            <p className='home-hero__lead'>
-              蓝调时刻，浮岛亮起第一盏灯。云鲸信使棉花糖在月潮上空等你——把今天的心情写下来，潮水会带回一封只给你的回信。
-            </p>
-
-            <div className='home-hero__actions'>
-              <a className='btn btn--moon btn--lg' href='#write'>
-                <PenLine aria-hidden='true' />
-                写下今天
-              </a>
-              <a className='btn btn--glass btn--lg' href='#echo'>
-                <AudioLines aria-hidden='true' />
-                听棉花糖回信
-              </a>
-            </div>
-
-            <div className='home-hero__meta'>
-              <span className='home-hero__live'>
-                <i aria-hidden='true' />
-                蓝调时刻 · 岛灯已亮
-              </span>
-              <span className='home-hero__date'>{formatTodayLabel()}</span>
-              <Link to='/history' className='home-hero__archive'>
-                翻开来信
-                <ArrowUpRight aria-hidden='true' />
-              </Link>
-            </div>
-          </div>
-
-          <div className='home-hero__scene-mobile' aria-hidden='true'>
-            <img src='/art/island-hero.webp' alt='' decoding='async' />
-          </div>
-
-          <p className='home-hero__vertical' aria-hidden='true'>
-            月潮浮岛 · 潮汐邮局
-          </p>
-
-          <div
-            className='hero-pet'
-            style={moodCssVars(petTone)}
-            data-action={pet?.action ?? undefined}
+      <AnimatePresence mode='wait' initial={false}>
+        {step === 'cover' ? (
+          <motion.div
+            key='cover'
+            className='tide-flow__view'
+            variants={pageVariants}
+            initial='initial'
+            animate='animate'
+            exit='exit'
           >
-            <CompanionPortrait
-              className='hero-pet__portrait'
-              mood={petMood}
-              level={growth.level}
-              action={pet?.action ?? null}
-              unlocked={unlockedActions}
-              fresh={freshUnlocks}
+            <TideCover
+              onEnter={enterTide}
+              onOpenArchive={openArchive}
+              onOpenDashboard={openDashboard}
+              onOpenGrowth={openGrowth}
+              onOpenQuote={openQuote}
             />
-            <div className='hero-pet__copy'>
-              <p className='hero-pet__name'>
-                <strong>棉花糖</strong>
-                <span>云鲸信使</span>
-                {pet ? (
-                  <i className='hero-pet__doing'>{pet.action}</i>
-                ) : (
-                  <i className='hero-pet__live'>
-                    <b aria-hidden='true' />
-                    在月潮上空
-                  </i>
-                )}
-              </p>
-              <p className='hero-pet__whisper' aria-live='polite'>
-                “{caption}”
-              </p>
-            </div>
-            <Link
-              to='/growth'
-              className='hero-pet__growth'
-              aria-label={`棉花糖的成长值 Lv.${growth.level} ${growth.stageName}，${growth.xpInLevel}/${growth.xpPerLevel}，查看成长记录`}
-            >
-              <span className='hero-pet__growth-top'>
-                <span>
-                  Lv.{growth.level} · {growth.stageName}
-                </span>
-                <strong>
-                  {growth.xpInLevel}
-                  <small> / {growth.xpPerLevel}</small>
-                </strong>
-              </span>
-              <span
-                className='hero-pet__meter'
-                role='progressbar'
-                aria-label='棉花糖的成长值'
-                aria-valuemin={0}
-                aria-valuemax={growth.xpPerLevel}
-                aria-valuenow={growth.xpInLevel}
-              >
-                <i style={{ width: `${growth.progress * 100}%` }} />
-              </span>
-            </Link>
-          </div>
-        </div>
-      </section>
+          </motion.div>
+        ) : null}
 
-      {/* 02 · 今日潮汐 */}
-      <section
-        className='home-tide'
-        aria-labelledby='home-tide-title'
-        style={moodCssVars(tideTone)}
-      >
-        <div className='home-tide__beam' aria-hidden='true' />
-        <div className='shell-container'>
-          <div className='section-head section-head--split'>
-            <div>
-              <p className='kicker'>
-                今日潮汐 <em>how is your inner weather?</em>
-              </p>
-              <h2 className='section-heading section-heading--on-dark' id='home-tide-title'>
-                <DisplayText text='此刻的心，是哪一种潮色？' />
-              </h2>
-            </div>
-            <p className='section-lead section-lead--on-dark'>
-              选一种最接近的。它会留在岛上，也会悄悄改变棉花糖今天的光。
-            </p>
-          </div>
+        {step === 'mood' ? (
+          <motion.div
+            key='mood'
+            className='tide-flow__view'
+            variants={pageVariants}
+            initial='initial'
+            animate='animate'
+            exit='exit'
+          >
+            <TideMoodStep
+              mood={mood}
+              onSelect={setMood}
+              onNext={handleMoodNext}
+              onBack={handleBackToCover}
+            />
+          </motion.div>
+        ) : null}
 
-          <div className='tide-stage'>
-            <div
-              className={`tide-readout${todayMood ? '' : ' is-empty'}`}
-              aria-live='polite'
-            >
-              <div className='tide-readout__now'>
-                <span className='tide-readout__en'>
-                  {moodDefinition ? moodDefinition.en : 'Unwritten'}
-                </span>
-                <span className='tide-readout__glyph' aria-hidden='true'>
-                  {moodDefinition ? (
-                    <MoodGlyph glyph={moodDefinition.glyph} />
-                  ) : (
-                    <MoonStar />
-                  )}
-                </span>
-                <strong className='tide-readout__name'>{todayMood ?? '未落笔'}</strong>
-              </div>
-              <p className='tide-readout__caption'>
-                “{moodDefinition ? moodDefinition.caption : PET_NO_MOOD_CAPTION}”
-              </p>
-            </div>
+        {step === 'write' ? (
+          <motion.div
+            key='write'
+            className='tide-flow__view'
+            variants={pageVariants}
+            initial='initial'
+            animate='animate'
+            exit='exit'
+          >
+            <TideWriteStep
+              mood={mood}
+              content={letter}
+              onChange={setLetter}
+              onSubmit={handleSealLetter}
+              onBack={() => goTo('mood')}
+              onFocusChange={setLetterFocused}
+            />
+          </motion.div>
+        ) : null}
 
-            <MoodPicker variant='tide' />
-          </div>
-        </div>
-      </section>
+        {step === 'reply' && reply ? (
+          <motion.div
+            key='reply'
+            className='tide-flow__view'
+            variants={pageVariants}
+            initial='initial'
+            animate='animate'
+            exit='exit'
+          >
+            <TideReplyStep
+              reply={reply}
+              mood={mood ?? '平静'}
+              onWriteAnother={handleWriteAnother}
+              onReturnHome={handleBackToCover}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-      {/* 03 · 信纸与回信：首页直接可写、可保存、可请棉花糖回信 */}
-      <section
-        className='home-write paper-surface'
-        aria-labelledby='home-write-title'
-      >
-        <div className='shell-container'>
-          <div className='section-head section-head--split'>
-            <div>
-              <p className='kicker kicker--ink'>
-                今天的信 <em>write it down, let it go</em>
-              </p>
-              <h2 className='section-heading section-heading--on-light' id='home-write-title'>
-                <DisplayText text='把心事写下来，' />
-                <br className='home-write__br' />
-                <DisplayText text='潮水会替你回信。' />
-              </h2>
-            </div>
-            <p className='section-lead section-lead--on-light'>
-              不用写得很好，也不用马上想通。先选好今天的潮色，再把此刻放在信纸上——剩下的，交给潮水和棉花糖。
-            </p>
-          </div>
+      <AnimatePresence>
+        {archiveOpen ? (
+          <TideArchive key='tide-archive' onClose={closeArchive} />
+        ) : null}
+      </AnimatePresence>
 
-          <div className='exchange' id='write'>
-            <DiaryComposer showMoodPicker={false} />
-            <CompanionReply key={latestEntry?.id ?? 'empty'} />
-          </div>
+      <AnimatePresence>
+        {dashboardOpen ? (
+          <TideDashboard key='tide-dashboard' onClose={closeDashboard} />
+        ) : null}
+      </AnimatePresence>
 
-          <p className='exchange-footnote'>
-            <Lock aria-hidden='true' />
-            手记只保存在这台设备的浏览器里。只有你亲手点下「请棉花糖回信」，最新的一篇才会交给
-            DeepSeek 生成回信。
-          </p>
-        </div>
-      </section>
+      <AnimatePresence>
+        {growthOpen ? <TideGrowth key='tide-growth' onClose={closeGrowth} /> : null}
+      </AnimatePresence>
 
-      {/* 04 · 成长值：等级、进度、三个真实数字与七日潮汐 */}
-      <section className='home-tides' aria-labelledby='home-tides-title'>
-        <div className='home-tides__stars' aria-hidden='true' />
-        <div className='shell-container'>
-          <div className='section-head section-head--split'>
-            <div>
-              <p className='kicker'>
-                一起游过的海域 <em>the tides we keep</em>
-              </p>
-              <h2 className='section-heading section-heading--on-dark' id='home-tides-title'>
-                <DisplayText text='每写下一封信，' />
-                <br className='home-tides__br' />
-                <DisplayText text='岛就往月光靠近一点。' />
-              </h2>
-            </div>
-            <p className='section-lead section-lead--on-dark'>
-              成长不是一条必须向上的曲线。它更像潮水，有时涨起，有时只是安静地退在远处。
-            </p>
-          </div>
+      <AnimatePresence>
+        {quoteOpen ? (
+          <DailyQuoteDialog
+            key='daily-quote-dialog'
+            quote={dailyQuote.quote}
+            isFavorite={dailyQuote.isFavorite}
+            favoriteCount={dailyQuote.favorites.length}
+            notice={
+              quoteNotice && quoteNotice.dateKey === dailyQuote.dateKey
+                ? quoteNotice.text
+                : null
+            }
+            error={dailyQuote.storageError}
+            suspended={quotesOpen}
+            onToggleFavorite={handleToggleQuoteFavorite}
+            onOpenCollection={openQuotes}
+            onClose={closeQuote}
+          />
+        ) : null}
+      </AnimatePresence>
 
-          <div className='home-growth'>
-            <div className='home-level'>
-              <p className='home-level__chapter'>
-                此刻的海域 <em>current tide</em>
-              </p>
-              <p className='home-level__number' aria-label={`等级 ${growth.level}`}>
-                <span>Lv.</span>
-                <strong>{String(growth.level).padStart(2, '0')}</strong>
-              </p>
-              <h3 className='home-level__name'>{growth.stageName}</h3>
-              <p className='home-level__note'>{growth.stageNote}</p>
-
-              <div className='home-level__progress'>
-                <div className='home-level__progress-top'>
-                  <span>这一程的成长值</span>
-                  <strong>
-                    {growth.xpInLevel}
-                    <small> / {growth.xpPerLevel}</small>
-                  </strong>
-                </div>
-                <div
-                  className='meter meter--dark meter--glow'
-                  role='progressbar'
-                  aria-label='当前阶段的成长值进度'
-                  aria-valuemin={0}
-                  aria-valuemax={growth.xpPerLevel}
-                  aria-valuenow={growth.xpInLevel}
-                >
-                  <i style={{ width: `${growth.progress * 100}%` }} />
-                </div>
-                <p>
-                  {growth.nextStageName
-                    ? `再积攒 ${growth.xpToNextLevel} 点成长值，就会游进「${growth.nextStageName}」。`
-                    : '五个海域都已经点亮。接下来的每一天，都算是月光额外的馈赠。'}
-                </p>
-              </div>
-
-              <Link to='/growth' className='btn btn--glass home-level__cta'>
-                走进成长海域
-                <ArrowRight aria-hidden='true' />
-              </Link>
-            </div>
-
-            <div className='home-growth__data'>
-              <dl className='home-stats'>
-                <div>
-                  <dt>收好的信</dt>
-                  <dd>
-                    {growth.entriesCount}
-                    <small>封</small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>有心情的日子</dt>
-                  <dd>
-                    {growth.moodDays}
-                    <small>天</small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>连续记录</dt>
-                  <dd>
-                    {growth.streak}
-                    <small>天</small>
-                  </dd>
-                </div>
-              </dl>
-
-              <div className='home-week'>
-                <div className='home-week__head'>
-                  <p>
-                    最近七天的潮汐 <em>seven tides</em>
-                  </p>
-                  <Link to='/growth' className='tide-link'>
-                    看全部成长
-                    <ArrowUpRight aria-hidden='true' />
-                  </Link>
-                </div>
-                <TideWeek days={growth.week} />
-                <p className='home-week__legend'>
-                  每一枚光点都是一次诚实的记录；空心潮位，是还没有落笔的日子。
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 05 · 收束 */}
-      <section className='home-closing' aria-labelledby='home-closing-title'>
-        <div className='home-closing__glow' aria-hidden='true' />
-        <div className='shell-container home-closing__inner'>
-          <p className='script home-closing__script'>stay a little longer</p>
-          <h2 className='home-closing__title' id='home-closing-title'>
-            <DisplayText text='岛不催你靠岸。' />
-          </h2>
-          <p className='home-closing__lead'>
-            想写的时候写，想停的时候停。灯会一直亮着，棉花糖也一直在。
-          </p>
-          <div className='home-closing__actions'>
-            <Link className='btn btn--moon btn--lg' to='/journal'>
-              <PenLine aria-hidden='true' />
-              写今天的信
-            </Link>
-            <Link className='btn btn--glass btn--lg' to='/history'>
-              翻阅来信
-              <ArrowUpRight aria-hidden='true' />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </PageTransition>
+      <AnimatePresence>
+        {quotesOpen ? (
+          <TideQuoteCollection
+            key='tide-quote-collection'
+            favorites={dailyQuote.favorites}
+            storageError={dailyQuote.storageError}
+            onRemove={dailyQuote.removeFavorite}
+            onClose={closeQuotes}
+          />
+        ) : null}
+      </AnimatePresence>
+    </div>
   )
 }
